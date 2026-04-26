@@ -165,6 +165,8 @@ function App({ config }: { config: Config }): React.ReactElement {
         dispatch({ type: 'CONFIRM_DELETE', id: state.selectedId });
       }
       if (char === 'r' && entry) {
+        const oldId = entry.id;
+        const wasFavorite = entry.isFavorite;
         lookupState.run({
           input: entry.input,
           inputType: entry.inputType,
@@ -172,6 +174,10 @@ function App({ config }: { config: Config }): React.ReactElement {
           forceRefresh: true,
         }).then((r) => {
           if (r) {
+            if (r.id !== oldId) {
+              coreDeleteEntry(oldId);
+              if (wasFavorite) coreToggleFavorite(r.id);
+            }
             refreshHistory();
             dispatch({ type: 'SELECT_ENTRY', id: r.id });
           }
