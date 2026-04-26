@@ -9,10 +9,12 @@ import { appReducer, initialState, type Pane } from './reducer.js';
 import { useHistory } from './hooks/use-history.js';
 import { useEntry } from './hooks/use-entry.js';
 import { useLookup } from './hooks/use-lookup.js';
+import { useExpressions } from './hooks/use-expressions.js';
 import { HistoryList } from './views/history-list.js';
 import { Detail } from './views/detail.js';
-import { InputBar } from './views/input.js';
+import { InputBar, type InputMode } from './views/input.js';
 import { HelpOverlay } from './components/help-overlay.js';
+import { CandidatePicker } from './components/candidate-picker.js';
 
 const MIN_ROWS = 12;
 const INPUT_BAR_ROWS = 3;
@@ -39,11 +41,14 @@ function useTerminalSize(): { rows: number; cols: number } {
   return size;
 }
 
-function hintFor(focus: Pane): string {
+function hintFor(focus: Pane, mode: InputMode): string {
+  if (mode === 'translate' && focus === 'input') {
+    return 'Enter 生成候选 · Esc 取消 · l 切目标语言 · Tab 切焦点 · ? 帮助';
+  }
   switch (focus) {
     case 'input':  return 'Enter 查询 · Esc 返回列表 · Tab 切焦点 · ? 帮助';
-    case 'list':   return '↑↓/jk 导航 · ⏎ 看详情 · g/G 顶/底 · i 输入 · l 切语言 · f 收藏 · d 删除 · r 重查 · Tab 切焦点 · ? 帮助 · q 退出';
-    case 'detail': return '↑↓/jk 滚动 · g/G 顶/底 · Esc/Tab 返回列表 · i 输入 · ? 帮助 · q 退出';
+    case 'list':   return '↑↓/jk 导航 · ⏎ 看详情 · g/G 顶/底 · i 输入 · e 地道表达 · l 切语言 · f 收藏 · d 删除 · r 重查 · Tab 切焦点 · ? 帮助 · q 退出';
+    case 'detail': return '↑↓/jk 滚动 · g/G 顶/底 · Esc/Tab 返回列表 · i 输入 · e 地道表达 · ? 帮助 · q 退出';
   }
 }
 
@@ -60,6 +65,17 @@ function langLabel(code: string | null): string {
 function nextLang(current: string | null): string | null {
   const idx = LANG_CYCLE.findIndex((l) => l === current);
   return LANG_CYCLE[(idx + 1) % LANG_CYCLE.length] ?? null;
+}
+
+const TARGET_LANG_CYCLE: string[] = ['en', 'ja', 'zh', 'ko', 'de', 'fr', 'es'];
+
+function nextTargetLang(current: string): string {
+  const idx = TARGET_LANG_CYCLE.indexOf(current);
+  return TARGET_LANG_CYCLE[(idx + 1) % TARGET_LANG_CYCLE.length]!;
+}
+
+function targetLangLabel(code: string): string {
+  return LANG_CYCLE_LABEL[code] ?? code;
 }
 
 function focusColor(active: boolean): string | undefined {
@@ -82,11 +98,34 @@ function App({ config }: { config: Config }): React.ReactElement {
   const [autoFocused, setAutoFocused] = useState(false);
   const [detailScroll, setDetailScroll] = useState(0);
   const [forcedLanguage, setForcedLanguage] = useState<string | null>(null);
+  const [inputMode, setInputMode] = useState<InputMode>('lookup');
+  const [targetLanguage, setTargetLanguage] = useState<string>('en');
+  const [pickerIndex, setPickerIndex] = useState(0);
   const { entries, refresh: refreshHistory } = useHistory(state.search);
   const { entry, refresh: refreshEntry } = useEntry(state.selectedId);
   const lookupState = useLookup();
+  const expressionsState = useExpressions();
   const { exit } = useApp();
   const { rows } = useTerminalSize();
+
+  const candidates = expressionsState.result?.candidates ?? null;
+  const pickerOpen = candidates !== null && candidates.length > 0;
+
+  function enterTranslateMode(): void {
+    setInputMode('translate');
+    setInputValue('');
+    expressionsState.clear();
+    if (forcedLanguage && forcedLanguage !== targetLanguage) {
+      setTargetLanguage(forcedLanguage);
+    }
+    dispatch({ type: 'FOCUS', pane: 'input' });
+  }
+
+  function exitTranslateMode(): void {
+    setInputMode('lookup');
+    expressionsState.clear();
+    setPickerIndex(0);
+  }
 
   const totalRows = Math.max(MIN_ROWS, rows - 1);
   const bodyRows = Math.max(MIN_ROWS - INPUT_BAR_ROWS - HINT_BAR_ROWS, totalRows - INPUT_BAR_ROWS - HINT_BAR_ROWS);
@@ -127,14 +166,47 @@ function App({ config }: { config: Config }): React.ReactElement {
       return;
     }
 
+    if (pickerOpen && candidates) {
+      if (key.escape) { exitTranslateMode(); return; }
+      if (char === 'j' || key.downArrow) {
+        setPickerIndex((i) => Math.min(candidates.length - 1, i + 1));
+        return;
+      }
+      if (char === 'k' || key.upArrow) {
+        setPickerIndex((i) => Math.max(0, i - 1));
+        return;
+      }
+      if (char === 'g') { setPickerIndex(0); return; }
+      if (char === 'G') { setPickerIndex(candidates.length - 1); return; }
+      if (key.return) {
+        if (lookupState.loading) return;
+        handlePickCandidate();
+        return;
+      }
+      return;
+    }
+
     if (state.focus === 'input') {
-      if (key.escape) dispatch({ type: 'FOCUS', pane: 'list' });
+      if (key.escape) {
+        if (inputMode === 'translate') exitTranslateMode();
+        dispatch({ type: 'FOCUS', pane: 'list' });
+        return;
+      }
+      if (inputMode === 'translate' && char === 'l') {
+        setTargetLanguage((cur) => nextTargetLang(cur));
+        return;
+      }
       return;
     }
 
     if (char === 'q') exit();
     if (char === '?') dispatch({ type: 'TOGGLE_HELP' });
-    if (char === 'i') { setInputValue(''); dispatch({ type: 'FOCUS', pane: 'input' }); }
+    if (char === 'i') {
+      setInputMode('lookup');
+      setInputValue('');
+      dispatch({ type: 'FOCUS', pane: 'input' });
+    }
+    if (char === 'e') { enterTranslateMode(); return; }
     if (key.tab) {
       const order: Pane[] = ['list','detail','input'];
       const idx = order.indexOf(state.focus);
@@ -202,12 +274,41 @@ function App({ config }: { config: Config }): React.ReactElement {
   function handleSubmit(value: string): void {
     const trimmed = value.trim();
     if (!trimmed) return;
+    if (inputMode === 'translate') {
+      expressionsState.run({ input: trimmed, targetLanguage }).then((r) => {
+        if (r && r.candidates.length > 0) {
+          setPickerIndex(0);
+          dispatch({ type: 'FOCUS', pane: 'list' });
+        }
+      });
+      return;
+    }
     lookupState.run({ input: trimmed, language: forcedLanguage }).then((r) => {
       if (r) {
         refreshHistory();
         dispatch({ type: 'SELECT_ENTRY', id: r.id });
         dispatch({ type: 'FOCUS', pane: 'detail' });
         setInputValue('');
+      }
+    });
+  }
+
+  function handlePickCandidate(): void {
+    if (!candidates) return;
+    const picked = candidates[pickerIndex];
+    if (!picked) return;
+    const target = targetLanguage;
+    lookupState.run({
+      input: picked.expression,
+      inputType: picked.inputType,
+      language: target,
+    }).then((r) => {
+      if (r) {
+        refreshHistory();
+        dispatch({ type: 'SELECT_ENTRY', id: r.id });
+        dispatch({ type: 'FOCUS', pane: 'detail' });
+        setInputValue('');
+        exitTranslateMode();
       }
     });
   }
@@ -246,16 +347,26 @@ function App({ config }: { config: Config }): React.ReactElement {
         <Box
           width="75%"
           borderStyle="round"
-          borderColor={focusColor(detailFocused)}
+          borderColor={pickerOpen ? 'magenta' : focusColor(detailFocused)}
           flexDirection="column"
           paddingX={1}
           overflowY="hidden"
         >
-          <Detail
-            entry={entry}
-            config={config}
-            sectionWindow={{ offset: detailScroll, max: detailMaxSections }}
-          />
+          {pickerOpen && candidates && expressionsState.result ? (
+            <CandidatePicker
+              query={expressionsState.result.query}
+              targetLanguage={expressionsState.result.targetLanguage}
+              targetLanguageLabel={targetLangLabel(expressionsState.result.targetLanguage)}
+              candidates={candidates}
+              selectedIndex={pickerIndex}
+            />
+          ) : (
+            <Detail
+              entry={entry}
+              config={config}
+              sectionWindow={{ offset: detailScroll, max: detailMaxSections }}
+            />
+          )}
         </Box>
       </Box>
 
@@ -264,15 +375,19 @@ function App({ config }: { config: Config }): React.ReactElement {
           <Text color="yellow">确认删除当前条目？(y 确认 / n 或 Esc 取消)</Text>
         ) : lookupState.error ? (
           <Text color="red">错误：{lookupState.error}</Text>
+        ) : expressionsState.error ? (
+          <Text color="red">错误：{expressionsState.error}</Text>
+        ) : pickerOpen ? (
+          <Text color="gray" dimColor>↑↓/jk 选择候选 · ⏎ 查这条并加入历史 · Esc 取消</Text>
         ) : (
-          <Text color="gray" dimColor>{hintFor(state.focus)}</Text>
+          <Text color="gray" dimColor>{hintFor(state.focus, inputMode)}</Text>
         )}
       </Box>
 
       <Box
         flexShrink={0}
         borderStyle="round"
-        borderColor={focusColor(inputFocused)}
+        borderColor={inputMode === 'translate' ? 'magenta' : focusColor(inputFocused)}
         paddingX={1}
       >
         <InputBar
@@ -280,8 +395,10 @@ function App({ config }: { config: Config }): React.ReactElement {
           onChange={setInputValue}
           onSubmit={handleSubmit}
           focused={inputFocused}
-          loading={lookupState.loading}
+          loading={lookupState.loading || expressionsState.loading}
+          mode={inputMode}
           forcedLanguageLabel={langLabel(forcedLanguage)}
+          targetLanguageLabel={targetLangLabel(targetLanguage)}
         />
       </Box>
     </Box>
