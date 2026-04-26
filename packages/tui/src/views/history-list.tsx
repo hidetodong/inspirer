@@ -6,14 +6,17 @@ export interface HistoryListProps {
   entries: EntryRow[];
   selectedId: string | null;
   maxRows?: number;
+  collapsedQueries?: ReadonlySet<string>;
 }
 
 type Line =
   | { kind: 'group-header'; label: string }
-  | { kind: 'sub-header'; label: string }
+  | { kind: 'sub-header'; query: string; count: number; collapsed: boolean }
   | { kind: 'entry'; e: EntryRow };
 
-function buildLines(entries: EntryRow[]): Line[] {
+const EMPTY_SET: ReadonlySet<string> = new Set();
+
+function buildLines(entries: EntryRow[], collapsed: ReadonlySet<string>): Line[] {
   const lookup = entries.filter((e) => e.sourceKind === 'lookup');
   const suggest = entries.filter((e) => e.sourceKind === 'suggest');
   const lines: Line[] = [];
@@ -33,8 +36,11 @@ function buildLines(entries: EntryRow[]): Line[] {
       byQuery.set(k, arr);
     }
     for (const [q, es] of byQuery) {
-      lines.push({ kind: 'sub-header', label: q });
-      for (const e of es) lines.push({ kind: 'entry', e });
+      const isCollapsed = collapsed.has(q);
+      lines.push({ kind: 'sub-header', query: q, count: es.length, collapsed: isCollapsed });
+      if (!isCollapsed) {
+        for (const e of es) lines.push({ kind: 'entry', e });
+      }
     }
   }
 
@@ -42,8 +48,11 @@ function buildLines(entries: EntryRow[]): Line[] {
 }
 
 /** Entries in the same order they appear in the rendered list — used for j/k navigation. */
-export function groupedEntryOrder(entries: EntryRow[]): EntryRow[] {
-  return buildLines(entries)
+export function groupedEntryOrder(
+  entries: EntryRow[],
+  collapsed: ReadonlySet<string> = EMPTY_SET,
+): EntryRow[] {
+  return buildLines(entries, collapsed)
     .filter((l): l is Extract<Line, { kind: 'entry' }> => l.kind === 'entry')
     .map((l) => l.e);
 }
@@ -68,7 +77,9 @@ function pickWindow(lines: Line[], selectedId: string | null, maxRows: number): 
   };
 }
 
-export function HistoryList({ entries, selectedId, maxRows }: HistoryListProps): React.ReactElement {
+export function HistoryList({
+  entries, selectedId, maxRows, collapsedQueries,
+}: HistoryListProps): React.ReactElement {
   if (entries.length === 0) {
     return (
       <Box>
@@ -77,7 +88,8 @@ export function HistoryList({ entries, selectedId, maxRows }: HistoryListProps):
     );
   }
 
-  const lines = buildLines(entries);
+  const collapsed = collapsedQueries ?? EMPTY_SET;
+  const lines = buildLines(entries, collapsed);
   const cap = maxRows && maxRows > 0 ? maxRows : lines.length;
   const needsAbove = lines.length > cap;
   const needsBelow = lines.length > cap;
@@ -96,8 +108,12 @@ export function HistoryList({ entries, selectedId, maxRows }: HistoryListProps):
           );
         }
         if (l.kind === 'sub-header') {
+          const arrow = l.collapsed ? '▶' : '▼';
           return (
-            <Text key={`s-${i}`} color="magenta" dimColor>  {l.label}</Text>
+            <Text key={`s-${i}-${l.query}`} color="magenta">
+              <Text dimColor>  {arrow} </Text>{l.query}
+              <Text dimColor>  ({l.count})</Text>
+            </Text>
           );
         }
         const e = l.e;

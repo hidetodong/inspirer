@@ -74,4 +74,39 @@ describe('HistoryList', () => {
     const order = groupedEntryOrder(mixed);
     expect(order.map((e) => e.id)).toEqual(['a', 'b', 's1', 's2']);
   });
+
+  it('shows ▼ on expanded sub-groups and ▶ on collapsed ones, with a count badge', () => {
+    const mixed = [
+      entry({ id: 's1', input: 'S1', sourceKind: 'suggest', sourceQuery: '加油' }),
+      entry({ id: 's2', input: 'S2', sourceKind: 'suggest', sourceQuery: '加油' }),
+      entry({ id: 's3', input: 'S3', sourceKind: 'suggest', sourceQuery: '言之有理' }),
+    ];
+    const expanded = render(
+      <HistoryList entries={mixed} selectedId="s1" collapsedQueries={new Set()} />
+    ).lastFrame() ?? '';
+    expect(expanded).toContain('▼');
+    expect(expanded).toContain('加油');
+    expect(expanded).toContain('(2)');
+    expect(expanded).toContain('S1');
+
+    const collapsed = render(
+      <HistoryList entries={mixed} selectedId="s3" collapsedQueries={new Set(['加油'])} />
+    ).lastFrame() ?? '';
+    expect(collapsed).toContain('▶');
+    expect(collapsed).toContain('加油');
+    expect(collapsed).not.toContain('S1');
+    expect(collapsed).not.toContain('S2');
+    expect(collapsed).toContain('S3');
+  });
+
+  it('groupedEntryOrder hides entries from collapsed sub-groups', () => {
+    const mixed = [
+      entry({ id: 'a', input: 'a' }),
+      entry({ id: 's1', input: 'S1', sourceKind: 'suggest', sourceQuery: '加油' }),
+      entry({ id: 's2', input: 'S2', sourceKind: 'suggest', sourceQuery: '加油' }),
+      entry({ id: 's3', input: 'S3', sourceKind: 'suggest', sourceQuery: '言之有理' }),
+    ];
+    const order = groupedEntryOrder(mixed, new Set(['加油']));
+    expect(order.map((e) => e.id)).toEqual(['a', 's3']);
+  });
 });

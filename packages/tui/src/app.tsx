@@ -47,7 +47,7 @@ function hintFor(focus: Pane, mode: InputMode): string {
   }
   switch (focus) {
     case 'input':  return 'Enter 查询 · Esc 返回列表 · Tab 切焦点 · ? 帮助';
-    case 'list':   return '↑↓/jk 导航 · ⏎ 看详情 · g/G 顶/底 · i 输入 · e 地道表达 · l 切语言 · f 收藏 · d 删除 · r 重查 · Tab 切焦点 · ? 帮助 · q 退出';
+    case 'list':   return '↑↓/jk 导航 · ⏎ 看详情 · g/G 顶/底 · i 输入 · e 地道表达 · z 折叠分组 · l 切语言 · f 收藏 · d 删除 · r 重查 · Tab 切焦点 · ? 帮助 · q 退出';
     case 'detail': return '↑↓/jk 滚动 · g/G 顶/底 · Esc/Tab 返回列表 · i 输入 · e 地道表达 · ? 帮助 · q 退出';
   }
 }
@@ -103,6 +103,8 @@ function App({ config }: { config: Config }): React.ReactElement {
   const [pickerIndex, setPickerIndex] = useState(0);
   const [checkedIndices, setCheckedIndices] = useState<Set<number>>(() => new Set());
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
+  const [translateOriginalQuery, setTranslateOriginalQuery] = useState('');
+  const [collapsedQueries, setCollapsedQueries] = useState<Set<string>>(() => new Set());
   const { entries, refresh: refreshHistory } = useHistory(state.search);
   const { entry, refresh: refreshEntry } = useEntry(state.selectedId);
   const lookupState = useLookup();
@@ -129,6 +131,7 @@ function App({ config }: { config: Config }): React.ReactElement {
     setPickerIndex(0);
     setCheckedIndices(new Set());
     setBatchProgress(null);
+    setTranslateOriginalQuery('');
   }
 
   function toggleChecked(idx: number): void {
@@ -147,10 +150,10 @@ function App({ config }: { config: Config }): React.ReactElement {
 
   useEffect(() => {
     if (!state.selectedId && entries.length > 0) {
-      const order = groupedEntryOrder(entries);
+      const order = groupedEntryOrder(entries, collapsedQueries);
       if (order.length > 0) dispatch({ type: 'SELECT_ENTRY', id: order[0]!.id });
     }
-  }, [entries, state.selectedId]);
+  }, [entries, state.selectedId, collapsedQueries]);
 
   useEffect(() => { setDetailScroll(0); }, [state.selectedId]);
 
@@ -243,6 +246,7 @@ function App({ config }: { config: Config }): React.ReactElement {
       if (char === 'g') selectAtIndex(0);
       if (char === 'G') selectAtIndex(Number.MAX_SAFE_INTEGER);
       if (char === 'l') setForcedLanguage((cur) => nextLang(cur));
+      if (char === 'z') toggleCurrentGroup();
       if (key.return && state.selectedId) dispatch({ type: 'FOCUS', pane: 'detail' });
       if (char === 'f' && state.selectedId) {
         coreToggleFavorite(state.selectedId);
@@ -275,7 +279,7 @@ function App({ config }: { config: Config }): React.ReactElement {
   });
 
   function selectNeighbor(delta: number): void {
-    const order = groupedEntryOrder(entries);
+    const order = groupedEntryOrder(entries, collapsedQueries);
     if (order.length === 0) return;
     const idx = order.findIndex((e) => e.id === state.selectedId);
     const next = Math.max(0, Math.min(order.length - 1, (idx === -1 ? 0 : idx + delta)));
@@ -283,16 +287,46 @@ function App({ config }: { config: Config }): React.ReactElement {
   }
 
   function selectAtIndex(index: number): void {
-    const order = groupedEntryOrder(entries);
+    const order = groupedEntryOrder(entries, collapsedQueries);
     if (order.length === 0) return;
     const clamped = Math.max(0, Math.min(order.length - 1, index));
     dispatch({ type: 'SELECT_ENTRY', id: order[clamped]!.id });
+  }
+
+  function toggleCurrentGroup(): void {
+    const cur = entries.find((e) => e.id === state.selectedId);
+    if (!cur || cur.sourceKind !== 'suggest' || !cur.sourceQuery) return;
+    const q = cur.sourceQuery;
+    const willCollapse = !collapsedQueries.has(q);
+    const next = new Set(collapsedQueries);
+    if (willCollapse) next.add(q); else next.delete(q);
+    setCollapsedQueries(next);
+
+    if (willCollapse) {
+      // Selection just became invisible — move it to the nearest still-visible
+      // entry, preferring the next one downward so j/k flow stays predictable.
+      const fullOrder = groupedEntryOrder(entries);
+      const visibleAfter = groupedEntryOrder(entries, next);
+      const visibleSet = new Set(visibleAfter.map((e) => e.id));
+      const curIdx = fullOrder.findIndex((e) => e.id === cur.id);
+      let pickedId: string | null = null;
+      for (let i = curIdx + 1; i < fullOrder.length; i += 1) {
+        if (visibleSet.has(fullOrder[i]!.id)) { pickedId = fullOrder[i]!.id; break; }
+      }
+      if (!pickedId) {
+        for (let i = curIdx - 1; i >= 0; i -= 1) {
+          if (visibleSet.has(fullOrder[i]!.id)) { pickedId = fullOrder[i]!.id; break; }
+        }
+      }
+      dispatch({ type: 'SELECT_ENTRY', id: pickedId });
+    }
   }
 
   function handleSubmit(value: string): void {
     const trimmed = value.trim();
     if (!trimmed) return;
     if (inputMode === 'translate') {
+      setTranslateOriginalQuery(trimmed);
       expressionsState.run({ input: trimmed, targetLanguage }).then((r) => {
         if (r && r.candidates.length > 0) {
           setPickerIndex(0);
@@ -322,7 +356,7 @@ function App({ config }: { config: Config }): React.ReactElement {
       .filter((c): c is NonNullable<typeof c> => Boolean(c));
     if (picks.length === 0) return;
 
-    const sourceQuery = expressionsState.result.query;
+    const sourceQuery = translateOriginalQuery || expressionsState.result.query;
     const target = targetLanguage;
     setBatchProgress({ done: 0, total: picks.length });
 
@@ -378,7 +412,12 @@ function App({ config }: { config: Config }): React.ReactElement {
           <Text color={listFocused ? 'cyan' : 'gray'} dimColor={!listFocused}>
             {listFocused ? '◉ ' : '  '}历史
           </Text>
-          <HistoryList entries={entries} selectedId={state.selectedId} maxRows={listMaxRows} />
+          <HistoryList
+            entries={entries}
+            selectedId={state.selectedId}
+            maxRows={listMaxRows}
+            collapsedQueries={collapsedQueries}
+          />
         </Box>
         <Box
           width="75%"
@@ -390,7 +429,7 @@ function App({ config }: { config: Config }): React.ReactElement {
         >
           {pickerOpen && candidates && expressionsState.result ? (
             <CandidatePicker
-              query={expressionsState.result.query}
+              query={translateOriginalQuery || expressionsState.result.query}
               targetLanguage={expressionsState.result.targetLanguage}
               targetLanguageLabel={targetLangLabel(expressionsState.result.targetLanguage)}
               candidates={candidates}
