@@ -1,6 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import path from 'node:path';
 import { parse, stringify } from 'smol-toml';
 import { configPath, inspirerHome } from '../paths';
 
@@ -38,7 +37,7 @@ export async function saveConfig(patch: Partial<Config>): Promise<Config> {
   const current = await loadConfig();
   const next = mergeWithDefaults({ ...current, ...patch, display: { ...current.display, ...(patch.display ?? {}) }, ui: { ...current.ui, ...(patch.ui ?? {}) } });
   await mkdir(inspirerHome(), { recursive: true });
-  await writeFile(configPath(), stringify(next as Record<string, unknown>), 'utf8');
+  await writeFile(configPath(), stringify(next as unknown as Record<string, unknown>), 'utf8');
   return next;
 }
 
