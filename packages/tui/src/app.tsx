@@ -41,8 +41,8 @@ function useTerminalSize(): { rows: number; cols: number } {
 function hintFor(focus: Pane): string {
   switch (focus) {
     case 'input':  return 'Enter 查询 · Esc 返回列表 · Tab 切焦点 · ? 帮助';
-    case 'list':   return '↑↓/jk 导航 · ⏎ 看详情 · i 输入 · f 收藏 · d 删除 · r 重查 · Tab 切焦点 · ? 帮助 · q 退出';
-    case 'detail': return 'Esc/Tab 返回列表 · i 输入 · ? 帮助 · q 退出';
+    case 'list':   return '↑↓/jk 导航 · ⏎ 看详情 · g/G 顶/底 · i 输入 · f 收藏 · d 删除 · r 重查 · Tab 切焦点 · ? 帮助 · q 退出';
+    case 'detail': return '↑↓/jk 滚动 · g/G 顶/底 · Esc/Tab 返回列表 · i 输入 · ? 帮助 · q 退出';
   }
 }
 
@@ -50,10 +50,21 @@ function focusColor(active: boolean): string | undefined {
   return active ? 'cyan' : 'gray';
 }
 
+const SECTION_END = 9999;
+
+function estimateMaxSections(detailBodyRows: number): number {
+  const ROWS_PER_SECTION = 4;
+  const HEADER_ROWS = 3;
+  const FOOTER_ROWS = 2;
+  const usable = detailBodyRows - HEADER_ROWS - FOOTER_ROWS;
+  return Math.max(1, Math.floor(usable / ROWS_PER_SECTION));
+}
+
 function App({ config }: { config: Config }): React.ReactElement {
   const [state, dispatch] = useReducer(appReducer, initialState);
   const [inputValue, setInputValue] = useState('');
   const [autoFocused, setAutoFocused] = useState(false);
+  const [detailScroll, setDetailScroll] = useState(0);
   const { entries, refresh: refreshHistory } = useHistory(state.search);
   const { entry, refresh: refreshEntry } = useEntry(state.selectedId);
   const lookupState = useLookup();
@@ -63,12 +74,15 @@ function App({ config }: { config: Config }): React.ReactElement {
   const totalRows = Math.max(MIN_ROWS, rows - 1);
   const bodyRows = Math.max(MIN_ROWS - INPUT_BAR_ROWS - HINT_BAR_ROWS, totalRows - INPUT_BAR_ROWS - HINT_BAR_ROWS);
   const listMaxRows = Math.max(1, bodyRows - PANE_CHROME_ROWS);
+  const detailMaxSections = estimateMaxSections(bodyRows - PANE_CHROME_ROWS);
 
   useEffect(() => {
     if (!state.selectedId && entries.length > 0) {
       dispatch({ type: 'SELECT_ENTRY', id: entries[0]!.id });
     }
   }, [entries, state.selectedId]);
+
+  useEffect(() => { setDetailScroll(0); }, [state.selectedId]);
 
   useEffect(() => {
     if (autoFocused) return;
@@ -110,13 +124,19 @@ function App({ config }: { config: Config }): React.ReactElement {
       dispatch({ type: 'FOCUS', pane: order[(idx + 1) % order.length]! });
       return;
     }
-    if (state.focus === 'detail' && key.escape) {
-      dispatch({ type: 'FOCUS', pane: 'list' });
+    if (state.focus === 'detail') {
+      if (key.escape) { dispatch({ type: 'FOCUS', pane: 'list' }); return; }
+      if (char === 'j' || key.downArrow) { setDetailScroll((s) => s + 1); return; }
+      if (char === 'k' || key.upArrow) { setDetailScroll((s) => Math.max(0, s - 1)); return; }
+      if (char === 'g') { setDetailScroll(0); return; }
+      if (char === 'G') { setDetailScroll(SECTION_END); return; }
       return;
     }
     if (state.focus === 'list') {
       if (char === 'j' || key.downArrow) selectNeighbor(1);
       if (char === 'k' || key.upArrow) selectNeighbor(-1);
+      if (char === 'g') selectAtIndex(0);
+      if (char === 'G') selectAtIndex(entries.length - 1);
       if (key.return && state.selectedId) dispatch({ type: 'FOCUS', pane: 'detail' });
       if (char === 'f' && state.selectedId) {
         coreToggleFavorite(state.selectedId);
@@ -143,6 +163,12 @@ function App({ config }: { config: Config }): React.ReactElement {
     const idx = entries.findIndex((e) => e.id === state.selectedId);
     const next = Math.max(0, Math.min(entries.length - 1, (idx === -1 ? 0 : idx + delta)));
     dispatch({ type: 'SELECT_ENTRY', id: entries[next]!.id });
+  }
+
+  function selectAtIndex(index: number): void {
+    if (entries.length === 0) return;
+    const clamped = Math.max(0, Math.min(entries.length - 1, index));
+    dispatch({ type: 'SELECT_ENTRY', id: entries[clamped]!.id });
   }
 
   function handleSubmit(value: string): void {
@@ -198,7 +224,11 @@ function App({ config }: { config: Config }): React.ReactElement {
           <Text bold color={detailFocused ? 'cyan' : undefined}>
             详情{detailFocused ? ' ◉' : ''}
           </Text>
-          <Detail entry={entry} config={config} />
+          <Detail
+            entry={entry}
+            config={config}
+            sectionWindow={{ offset: detailScroll, max: detailMaxSections }}
+          />
         </Box>
       </Box>
 

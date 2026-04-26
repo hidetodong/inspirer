@@ -1,17 +1,18 @@
 import React from 'react';
 import { Box, Text } from 'ink';
 import type { EntryRow, Config } from '@inspirer/core';
-import { ResultCard } from '../components/result-card.js';
+import { ResultCard, type SectionWindow } from '../components/result-card.js';
 
 export interface DetailProps {
   entry: EntryRow | null;
   config: Config;
+  sectionWindow?: SectionWindow;
 }
 
-export function Detail({ entry, config }: DetailProps): React.ReactElement {
+export function Detail({ entry, config, sectionWindow }: DetailProps): React.ReactElement {
   if (!entry) {
     return (
-      <Box paddingX={1}>
+      <Box>
         <Text color="gray" dimColor>← 选择左侧条目以查看详情</Text>
       </Box>
     );
@@ -27,6 +28,7 @@ export function Detail({ entry, config }: DetailProps): React.ReactElement {
         meta: { provider: entry.providerId, model: entry.modelId, createdAt: entry.createdAt, cached: true },
       }}
       displayFields={config.display.fields}
+      sectionWindow={sectionWindow}
     />
   );
 }
