@@ -28,7 +28,15 @@ function buildSections(f: ResultFields, show: (k: string) => boolean): Section[]
       node: (
         <FieldSection title="释义">
           {f.senses.map((s, i) => (
-            <Text key={i}>{s.pos ? `${s.pos} ` : ''}{s.definitionZh}</Text>
+            <Box key={i}>
+              {s.pos && (
+                <>
+                  <Text color="magenta">{s.pos}</Text>
+                  <Text> </Text>
+                </>
+              )}
+              <Text>{s.definitionZh}</Text>
+            </Box>
           ))}
         </FieldSection>
       ),
@@ -37,7 +45,7 @@ function buildSections(f: ResultFields, show: (k: string) => boolean): Section[]
   if (show('translationZh') && f.translationZh) {
     out.push({
       key: 'translationZh',
-      node: <FieldSection title="翻译"><Text>{f.translationZh}</Text></FieldSection>,
+      node: <FieldSection title="翻译"><Text bold>{f.translationZh}</Text></FieldSection>,
     });
   }
   if (show('examples') && f.examples && f.examples.length > 0) {
@@ -47,8 +55,13 @@ function buildSections(f: ResultFields, show: (k: string) => boolean): Section[]
         <FieldSection title="例句">
           {f.examples.map((ex, i) => (
             <Box key={i} flexDirection="column">
-              <Text>• {ex.text}</Text>
-              <Text color="gray">  {ex.zh}</Text>
+              <Box>
+                <Text color="cyan" dimColor>• </Text>
+                <Text>{ex.text}</Text>
+              </Box>
+              <Box marginLeft={2}>
+                <Text color="green" dimColor>{ex.zh}</Text>
+              </Box>
             </Box>
           ))}
         </FieldSection>
@@ -56,13 +69,30 @@ function buildSections(f: ResultFields, show: (k: string) => boolean): Section[]
     });
   }
   if (show('synonyms') && f.synonyms && f.synonyms.length > 0) {
-    out.push({ key: 'synonyms', node: <FieldSection title="同义词"><Text>{f.synonyms.join('、')}</Text></FieldSection> });
+    out.push({
+      key: 'synonyms',
+      node: (
+        <FieldSection title="同义词">
+          <Text color="green">{f.synonyms.join('、')}</Text>
+        </FieldSection>
+      ),
+    });
   }
   if (show('antonyms') && f.antonyms && f.antonyms.length > 0) {
-    out.push({ key: 'antonyms', node: <FieldSection title="反义词"><Text>{f.antonyms.join('、')}</Text></FieldSection> });
+    out.push({
+      key: 'antonyms',
+      node: (
+        <FieldSection title="反义词">
+          <Text color="red">{f.antonyms.join('、')}</Text>
+        </FieldSection>
+      ),
+    });
   }
   if (show('collocations') && f.collocations && f.collocations.length > 0) {
-    out.push({ key: 'collocations', node: <FieldSection title="常见搭配"><Text>{f.collocations.join('、')}</Text></FieldSection> });
+    out.push({
+      key: 'collocations',
+      node: <FieldSection title="常见搭配"><Text>{f.collocations.join('、')}</Text></FieldSection>,
+    });
   }
   if (show('etymology') && f.etymology) {
     out.push({ key: 'etymology', node: <FieldSection title="词源"><Text>{f.etymology}</Text></FieldSection> });
@@ -77,7 +107,14 @@ function buildSections(f: ResultFields, show: (k: string) => boolean): Section[]
     out.push({ key: 'mnemonic', node: <FieldSection title="助记"><Text>{f.mnemonic}</Text></FieldSection> });
   }
   if (show('difficulty') && f.difficulty) {
-    out.push({ key: 'difficulty', node: <FieldSection title="难度"><Text>{f.difficulty}</Text></FieldSection> });
+    out.push({
+      key: 'difficulty',
+      node: (
+        <FieldSection title="难度">
+          <Text color="yellow" bold>{f.difficulty}</Text>
+        </FieldSection>
+      ),
+    });
   }
 
   return out;
@@ -90,7 +127,16 @@ function PronunciationLine({ p }: { p: NonNullable<ResultFields['pronunciation']
   if (p.pinyin) parts.push(p.pinyin);
   if (p.ipa) parts.push(p.ipa);
   if (parts.length === 0) return null;
-  return <Text color="gray">  {parts.join('  ·  ')}</Text>;
+  return (
+    <Box>
+      {parts.map((t, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && <Text color="gray" dimColor>  ·  </Text>}
+          <Text color="yellow">{t}</Text>
+        </React.Fragment>
+      ))}
+    </Box>
+  );
 }
 
 export function ResultCard({ result, displayFields, sectionWindow }: ResultCardProps): React.ReactElement {
@@ -112,7 +158,7 @@ export function ResultCard({ result, displayFields, sectionWindow }: ResultCardP
       <Box flexDirection="column">
         <Box>
           <Text bold>{result.input}</Text>
-          <Text color="gray">   [{result.inputType} · {result.detectedLanguage}]</Text>
+          <Text color="cyan" dimColor>   [{result.inputType} · {result.detectedLanguage}]</Text>
         </Box>
         {show('pronunciation') && f.pronunciation && (
           <PronunciationLine p={f.pronunciation} />
