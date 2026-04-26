@@ -8,12 +8,16 @@ const TOOL_NAME = 'submit_result';
 
 export interface AnthropicProviderOptions {
   apiKey?: string;
+  baseUrl?: string;
   client?: Anthropic;
   defaultModel?: string;
 }
 
 export function createAnthropicProvider(opts: AnthropicProviderOptions = {}): LLMProvider {
-  const client = opts.client ?? new Anthropic({ apiKey: opts.apiKey ?? process.env.ANTHROPIC_API_KEY });
+  const client = opts.client ?? new Anthropic({
+    apiKey: opts.apiKey,
+    ...(opts.baseUrl ? { baseURL: opts.baseUrl } : {}),
+  });
   const defaultModel = opts.defaultModel ?? 'claude-opus-4-7';
 
   return {
