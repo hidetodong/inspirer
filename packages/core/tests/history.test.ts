@@ -75,4 +75,28 @@ describe('history', () => {
     deleteEntry(id);
     expect(getEntryById(id)).toBeNull();
   });
+
+  it('defaults sourceKind to "lookup" with null sourceQuery', () => {
+    const id = insertEntry({ input: 'x', inputNormalized: 'x', inputType: 'word', detectedLanguage: 'en', providerId: 'p', modelId: 'm', fields: sampleFields() });
+    const row = getEntryById(id);
+    expect(row?.sourceKind).toBe('lookup');
+    expect(row?.sourceQuery).toBeNull();
+  });
+
+  it('persists sourceKind="suggest" with the source Chinese query', () => {
+    const id = insertEntry({
+      input: 'You got this!',
+      inputNormalized: 'you got this!',
+      inputType: 'sentence',
+      detectedLanguage: 'en',
+      providerId: 'p',
+      modelId: 'm',
+      fields: sampleFields(),
+      sourceKind: 'suggest',
+      sourceQuery: '加油',
+    });
+    const row = getEntryById(id);
+    expect(row?.sourceKind).toBe('suggest');
+    expect(row?.sourceQuery).toBe('加油');
+  });
 });

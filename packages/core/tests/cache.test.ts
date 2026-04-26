@@ -42,4 +42,28 @@ describe('cache', () => {
     insertEntry({ input: 'hello', inputNormalized: 'hello', inputType: 'word', detectedLanguage: 'en', providerId: 'p', modelId: 'm', fields: fields() });
     expect(getCached({ inputNormalized: 'hello', providerId: 'other', modelId: 'm' })).toBeNull();
   });
+
+  it('ignores suggest-flow entries (so they cannot be returned to lookup queries)', () => {
+    insertEntry({
+      input: 'You got this!', inputNormalized: 'you got this!', inputType: 'sentence',
+      detectedLanguage: 'en', providerId: 'p', modelId: 'm', fields: fields(),
+      sourceKind: 'suggest', sourceQuery: '加油',
+    });
+    expect(getCached({ inputNormalized: 'you got this!', providerId: 'p', modelId: 'm' })).toBeNull();
+  });
+
+  it('returns lookup-flow entries even when a suggest-flow entry exists for the same input', async () => {
+    insertEntry({
+      input: 'Hang in there', inputNormalized: 'hang in there', inputType: 'phrase',
+      detectedLanguage: 'en', providerId: 'p', modelId: 'm', fields: fields(),
+      sourceKind: 'suggest', sourceQuery: '加油',
+    });
+    await new Promise((r) => setTimeout(r, 5));
+    const lookupId = insertEntry({
+      input: 'Hang in there', inputNormalized: 'hang in there', inputType: 'phrase',
+      detectedLanguage: 'en', providerId: 'p', modelId: 'm', fields: fields(),
+    });
+    const hit = getCached({ inputNormalized: 'hang in there', providerId: 'p', modelId: 'm' });
+    expect(hit?.id).toBe(lookupId);
+  });
 });

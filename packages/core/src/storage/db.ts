@@ -44,6 +44,14 @@ function migrate(db: Database.Database): void {
   if (!cols.some((c) => c.name === 'forced_language')) {
     db.exec(`ALTER TABLE entries ADD COLUMN forced_language TEXT`);
   }
+  if (!cols.some((c) => c.name === 'source_kind')) {
+    db.exec(`ALTER TABLE entries ADD COLUMN source_kind TEXT NOT NULL DEFAULT 'lookup'`);
+  }
+  if (!cols.some((c) => c.name === 'source_query')) {
+    db.exec(`ALTER TABLE entries ADD COLUMN source_query TEXT`);
+  }
   db.exec(`CREATE INDEX IF NOT EXISTS idx_entries_lookup_v2
       ON entries(input_normalized, provider_id, model_id, forced_language, created_at DESC)`);
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_entries_source
+      ON entries(source_kind, source_query, created_at DESC)`);
 }

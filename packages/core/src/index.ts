@@ -18,6 +18,7 @@ export {
   toggleFavorite,
   deleteEntry,
   type EntryRow,
+  type SourceKind,
 } from './storage/history.js';
 export { loadConfig, saveConfig, defaultConfig, type Config } from './config/index.js';
 export {

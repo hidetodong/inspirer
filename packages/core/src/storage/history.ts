@@ -2,6 +2,8 @@ import { nanoid } from 'nanoid';
 import { openDb } from './db.js';
 import type { ResultFields, InputType } from '../schema/fields.js';
 
+export type SourceKind = 'lookup' | 'suggest';
+
 export interface EntryRow {
   id: string;
   input: string;
@@ -14,6 +16,8 @@ export interface EntryRow {
   fields: ResultFields;
   isFavorite: boolean;
   createdAt: number;
+  sourceKind: SourceKind;
+  sourceQuery: string | null;
 }
 
 export interface InsertEntryInput {
@@ -25,6 +29,8 @@ export interface InsertEntryInput {
   providerId: string;
   modelId: string;
   fields: ResultFields;
+  sourceKind?: SourceKind;
+  sourceQuery?: string | null;
 }
 
 export function insertEntry(input: InsertEntryInput): string {
@@ -33,8 +39,8 @@ export function insertEntry(input: InsertEntryInput): string {
   db.prepare(`
     INSERT INTO entries
       (id, input, input_normalized, input_type, detected_language, forced_language,
-       provider_id, model_id, fields_json, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       provider_id, model_id, fields_json, created_at, source_kind, source_query)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id,
     input.input,
@@ -45,7 +51,9 @@ export function insertEntry(input: InsertEntryInput): string {
     input.providerId,
     input.modelId,
     JSON.stringify(input.fields),
-    Date.now()
+    Date.now(),
+    input.sourceKind ?? 'lookup',
+    input.sourceQuery ?? null
   );
   return id;
 }
@@ -111,9 +119,12 @@ interface RawRow {
   fields_json: string;
   is_favorite: number;
   created_at: number;
+  source_kind: string | null;
+  source_query: string | null;
 }
 
 function rowToEntry(row: RawRow): EntryRow {
+  const sk = row.source_kind === 'suggest' ? 'suggest' : 'lookup';
   return {
     id: row.id,
     input: row.input,
@@ -126,5 +137,7 @@ function rowToEntry(row: RawRow): EntryRow {
     fields: JSON.parse(row.fields_json) as ResultFields,
     isFavorite: row.is_favorite === 1,
     createdAt: row.created_at,
+    sourceKind: sk,
+    sourceQuery: row.source_query ?? null,
   };
 }

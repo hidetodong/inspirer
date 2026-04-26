@@ -21,6 +21,8 @@ interface RawRow {
   fields_json: string;
   is_favorite: number;
   created_at: number;
+  source_kind: string | null;
+  source_query: string | null;
 }
 
 export function getCached(key: CacheKey): EntryRow | null {
@@ -31,6 +33,7 @@ export function getCached(key: CacheKey): EntryRow | null {
       AND provider_id = ?
       AND model_id = ?
       AND forced_language IS ?
+      AND source_kind = 'lookup'
     ORDER BY created_at DESC LIMIT 1
   `).get(key.inputNormalized, key.providerId, key.modelId, key.forcedLanguage ?? null) as RawRow | undefined;
   if (!row) return null;
@@ -46,5 +49,7 @@ export function getCached(key: CacheKey): EntryRow | null {
     fields: JSON.parse(row.fields_json) as ResultFields,
     isFavorite: row.is_favorite === 1,
     createdAt: row.created_at,
+    sourceKind: row.source_kind === 'suggest' ? 'suggest' : 'lookup',
+    sourceQuery: row.source_query ?? null,
   };
 }
