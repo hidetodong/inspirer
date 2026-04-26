@@ -32,6 +32,7 @@ const makeProvider = (queryFn = vi.fn()): LLMProvider => ({
   id: 'fake',
   defaultModel: 'fake-1',
   query: queryFn.mockResolvedValue({ data: fakeData, modelUsed: 'fake-1' }),
+  async suggestExpressions() { return { data: {}, modelUsed: 'fake-1' }; },
 });
 
 describe('lookup', () => {
@@ -65,6 +66,7 @@ describe('lookup', () => {
     const bad: LLMProvider = {
       id: 'bad', defaultModel: 'x',
       async query() { return { data: { wrong: true }, modelUsed: 'x' }; },
+      async suggestExpressions() { return { data: {}, modelUsed: 'x' }; },
     };
     registerProvider(bad);
     await expect(lookup({ input: 'hello', providerId: 'bad' })).rejects.toThrow();

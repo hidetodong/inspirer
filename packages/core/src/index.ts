@@ -1,5 +1,18 @@
 export { lookup, type LookupOptions, type LookupResult } from './query.js';
 export {
+  suggestExpressions,
+  type SuggestOptions,
+  type SuggestResult,
+} from './suggest.js';
+export {
+  ExpressionSuggestionsSchema,
+  ExpressionCandidateSchema,
+  ExpressionRegisterSchema,
+  type ExpressionCandidate,
+  type ExpressionSuggestions,
+  type ExpressionRegister,
+} from './schema/suggestions.js';
+export {
   listEntries as getHistory,
   getEntryById as getById,
   toggleFavorite,

@@ -11,4 +11,10 @@ export interface LLMProvider {
     model?: string;
     forcedLanguage?: string | null;
   }): Promise<{ data: unknown; modelUsed: string }>;
+  suggestExpressions(args: {
+    input: string;
+    targetLanguage: string;
+    schema: ZodTypeAny;
+    model?: string;
+  }): Promise<{ data: unknown; modelUsed: string }>;
 }

@@ -6,6 +6,7 @@ const fake: LLMProvider = {
   id: 'fake',
   defaultModel: 'fake-1',
   async query() { return { data: {}, modelUsed: 'fake-1' }; },
+  async suggestExpressions() { return { data: {}, modelUsed: 'fake-1' }; },
 };
 
 beforeEach(() => _resetRegistry());

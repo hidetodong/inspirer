@@ -1,10 +1,18 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodToJsonSchema } from 'zod-to-json-schema';
-import type { ZodTypeAny } from 'zod';
 import type { LLMProvider } from './types.js';
 import type { InputType } from '../schema/fields.js';
 
 const TOOL_NAME = 'submit_result';
+const SUGGEST_TOOL_NAME = 'submit_suggestions';
+
+const LANGUAGE_NAME_ZH: Record<string, string> = {
+  en: '英语', ja: '日语', zh: '中文', ko: '韩语',
+  de: '德语', fr: '法语', es: '西班牙语', it: '意大利语',
+  pt: '葡萄牙语', ru: '俄语', ar: '阿拉伯语', hi: '印地语',
+  vi: '越南语', th: '泰语', nl: '荷兰语', pl: '波兰语',
+  tr: '土耳其语', sv: '瑞典语', el: '希腊语', la: '拉丁语',
+};
 
 export interface AnthropicProviderOptions {
   apiKey?: string;
@@ -43,7 +51,62 @@ export function createAnthropicProvider(opts: AnthropicProviderOptions = {}): LL
       }
       return { data: tool.input, modelUsed: response.model };
     },
+    async suggestExpressions({ input, targetLanguage, schema, model }) {
+      const jsonSchema = zodToJsonSchema(schema, { target: 'openApi3' });
+      const response = await client.messages.create({
+        model: model ?? defaultModel,
+        max_tokens: 4096,
+        system: buildSuggestSystemPrompt(targetLanguage),
+        tools: [{
+          name: SUGGEST_TOOL_NAME,
+          description: '返回多条目标语言里地道的表达候选，供用户选择',
+          input_schema: jsonSchema as never,
+        }],
+        tool_choice: { type: 'tool', name: SUGGEST_TOOL_NAME },
+        messages: [{ role: 'user', content: buildSuggestUserPrompt(input, targetLanguage) }],
+      });
+      const tool = response.content.find((b) => b.type === 'tool_use');
+      if (!tool || tool.type !== 'tool_use') {
+        throw new Error('Anthropic response contained no tool_use block');
+      }
+      return { data: tool.input, modelUsed: response.model };
+    },
   };
+}
+
+function languageNameZh(code: string): string {
+  return LANGUAGE_NAME_ZH[code.toLowerCase()] ?? code;
+}
+
+function buildSuggestSystemPrompt(targetLanguage: string): string {
+  const langZh = languageNameZh(targetLanguage);
+  return [
+    `你是一个高水平的双语表达助手。用户会用中文（或其它语言）描述一个想表达的意思，你的任务是给出在 ${langZh}（${targetLanguage}）里地道、自然的多种表达候选。`,
+    '',
+    '调用 submit_suggestions 工具返回结果，字段含义：',
+    `- query：复述用户输入。`,
+    `- sourceLanguage：用户输入的语言（ISO 639-1，如 zh）。`,
+    `- targetLanguage：必须返回 "${targetLanguage}"。`,
+    '- candidates：3-6 条候选，按地道度/常用度从高到低排序。',
+    '',
+    '每条 candidate 字段含义：',
+    `- expression：在 ${langZh} 里的具体表达，可以是单词、短语、句子；尽量是母语者真的会说/写的形式，不要直译。`,
+    '- inputType：该候选属于 word / phrase / sentence 中的哪一类（用户后续会查这个表达，要据此选 schema）。',
+    '- briefZh：一行简短中文说明，点出"什么时候用 / 跟其他候选有什么差别"。',
+    '- register：可选，formal / neutral / casual / slang / written / spoken 之一，标出语体。',
+    '- notes：可选，更细的使用提示或文化注意事项（一两句话）。',
+    '',
+    '硬性要求：',
+    '- 候选必须各有差异：不同语体 / 不同正式程度 / 不同语境，不要给同义改写。',
+    '- 不要堆砌过于生僻或老旧的表达；以当代母语者真实使用为准。',
+    `- expression 必须是 ${langZh} 文本本身，不要带任何中文翻译；中文解释只放在 briefZh / notes。`,
+    '- briefZh 用简体中文。',
+  ].join('\n');
+}
+
+function buildSuggestUserPrompt(input: string, targetLanguage: string): string {
+  const langZh = languageNameZh(targetLanguage);
+  return `请给出"${input}"在 ${langZh}（${targetLanguage}）里地道的表达候选。`;
 }
 
 function buildSystemPrompt(inputType: InputType, forcedLanguage: string | null): string {
