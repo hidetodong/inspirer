@@ -5,7 +5,7 @@ import {
   deleteEntry as coreDeleteEntry,
   type Config,
 } from '@inspirer/core';
-import { appReducer, initialState } from './reducer.js';
+import { appReducer, initialState, type Pane } from './reducer.js';
 import { useHistory } from './hooks/use-history.js';
 import { useEntry } from './hooks/use-entry.js';
 import { useLookup } from './hooks/use-lookup.js';
@@ -38,16 +38,30 @@ function useTerminalSize(): { rows: number; cols: number } {
   return size;
 }
 
+function hintFor(focus: Pane): string {
+  switch (focus) {
+    case 'input':  return 'Enter 查询 · Esc 返回列表 · Tab 切焦点 · ? 帮助';
+    case 'list':   return '↑↓/jk 导航 · ⏎ 看详情 · i 输入 · f 收藏 · d 删除 · r 重查 · Tab 切焦点 · ? 帮助 · q 退出';
+    case 'detail': return 'Esc/Tab 返回列表 · i 输入 · ? 帮助 · q 退出';
+  }
+}
+
+function focusColor(active: boolean): string | undefined {
+  return active ? 'cyan' : 'gray';
+}
+
 function App({ config }: { config: Config }): React.ReactElement {
   const [state, dispatch] = useReducer(appReducer, initialState);
   const [inputValue, setInputValue] = useState('');
+  const [autoFocused, setAutoFocused] = useState(false);
   const { entries, refresh: refreshHistory } = useHistory(state.search);
   const { entry, refresh: refreshEntry } = useEntry(state.selectedId);
   const lookupState = useLookup();
   const { exit } = useApp();
   const { rows } = useTerminalSize();
 
-  const bodyRows = Math.max(MIN_ROWS - INPUT_BAR_ROWS - HINT_BAR_ROWS, rows - INPUT_BAR_ROWS - HINT_BAR_ROWS);
+  const totalRows = Math.max(MIN_ROWS, rows - 1);
+  const bodyRows = Math.max(MIN_ROWS - INPUT_BAR_ROWS - HINT_BAR_ROWS, totalRows - INPUT_BAR_ROWS - HINT_BAR_ROWS);
   const listMaxRows = Math.max(1, bodyRows - PANE_CHROME_ROWS);
 
   useEffect(() => {
@@ -56,9 +70,17 @@ function App({ config }: { config: Config }): React.ReactElement {
     }
   }, [entries, state.selectedId]);
 
+  useEffect(() => {
+    if (autoFocused) return;
+    if (entries.length > 0) {
+      dispatch({ type: 'FOCUS', pane: 'list' });
+      setAutoFocused(true);
+    }
+  }, [entries, autoFocused]);
+
   useInput((char, key) => {
     if (state.helpOpen) {
-      if (char === '?' || key.escape) dispatch({ type: 'TOGGLE_HELP' });
+      if (char === '?' || key.escape || char === 'q') dispatch({ type: 'TOGGLE_HELP' });
       return;
     }
 
@@ -82,11 +104,15 @@ function App({ config }: { config: Config }): React.ReactElement {
     if (char === 'q') exit();
     if (char === '?') dispatch({ type: 'TOGGLE_HELP' });
     if (char === 'i') { setInputValue(''); dispatch({ type: 'FOCUS', pane: 'input' }); }
-    if (char === '/') { dispatch({ type: 'FOCUS', pane: 'list' }); }
     if (key.tab) {
-      const order: Array<'input'|'list'|'detail'> = ['input','list','detail'];
+      const order: Pane[] = ['list','detail','input'];
       const idx = order.indexOf(state.focus);
       dispatch({ type: 'FOCUS', pane: order[(idx + 1) % order.length]! });
+      return;
+    }
+    if (state.focus === 'detail' && key.escape) {
+      dispatch({ type: 'FOCUS', pane: 'list' });
+      return;
     }
     if (state.focus === 'list') {
       if (char === 'j' || key.downArrow) selectNeighbor(1);
@@ -132,46 +158,74 @@ function App({ config }: { config: Config }): React.ReactElement {
     });
   }
 
+  if (state.helpOpen) {
+    return (
+      <Box flexDirection="column" height={totalRows}>
+        <Box flexGrow={1}><HelpOverlay /></Box>
+        <Box flexShrink={0} paddingX={1}>
+          <Text color="gray" dimColor>? / Esc / q 关闭帮助</Text>
+        </Box>
+      </Box>
+    );
+  }
+
+  const listFocused = state.focus === 'list';
+  const detailFocused = state.focus === 'detail';
+  const inputFocused = state.focus === 'input';
+
   return (
-    <Box flexDirection="column" height={rows}>
+    <Box flexDirection="column" height={totalRows}>
       <Box flexGrow={1}>
-        <Box width="25%" borderStyle="round" flexDirection="column" paddingX={1}>
-          <Text bold>历史</Text>
+        <Box
+          width="25%"
+          borderStyle="round"
+          borderColor={focusColor(listFocused)}
+          flexDirection="column"
+          paddingX={1}
+        >
+          <Text bold color={listFocused ? 'cyan' : undefined}>
+            历史{listFocused ? ' ◉' : ''}
+          </Text>
           <HistoryList entries={entries} selectedId={state.selectedId} maxRows={listMaxRows} />
         </Box>
-        <Box width="75%" borderStyle="round" flexDirection="column" paddingX={1}>
-          <Text bold>详情</Text>
+        <Box
+          width="75%"
+          borderStyle="round"
+          borderColor={focusColor(detailFocused)}
+          flexDirection="column"
+          paddingX={1}
+        >
+          <Text bold color={detailFocused ? 'cyan' : undefined}>
+            详情{detailFocused ? ' ◉' : ''}
+          </Text>
           <Detail entry={entry} config={config} />
         </Box>
       </Box>
 
-      <Box paddingX={1}>
-        <Text color="gray" dimColor>
-          ↑/↓ 导航  ⏎ 查看  i 输入  f 收藏  d 删除  r 重查  ? 帮助  q 退出
-        </Text>
+      <Box flexShrink={0} paddingX={1}>
+        {state.confirmDelete ? (
+          <Text color="yellow">确认删除当前条目？(y 确认 / n 或 Esc 取消)</Text>
+        ) : lookupState.error ? (
+          <Text color="red">错误：{lookupState.error}</Text>
+        ) : (
+          <Text color="gray" dimColor>{hintFor(state.focus)}</Text>
+        )}
       </Box>
 
-      <Box borderStyle="round" paddingX={1}>
+      <Box
+        flexShrink={0}
+        borderStyle="round"
+        borderColor={focusColor(inputFocused)}
+        paddingX={1}
+      >
         <InputBar
           value={inputValue}
           onChange={setInputValue}
           onSubmit={handleSubmit}
-          focused={state.focus === 'input'}
+          focused={inputFocused}
           loading={lookupState.loading}
         />
       </Box>
-
-      {lookupState.error && (
-        <Box><Text color="red">错误：{lookupState.error}</Text></Box>
-      )}
-
-      {state.confirmDelete && (
-        <Box borderStyle="round" paddingX={1}>
-          <Text color="yellow">确认删除？(y/n)</Text>
-        </Box>
-      )}
-
-      {state.helpOpen && <HelpOverlay />}
     </Box>
   );
 }
