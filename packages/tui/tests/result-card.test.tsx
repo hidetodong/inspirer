@@ -9,6 +9,7 @@ const sample: LookupResult = {
   input: 'hello',
   inputType: 'word',
   detectedLanguage: 'en',
+  forcedLanguage: null,
   fields: {
     original: 'hello',
     detectedLanguage: 'en',

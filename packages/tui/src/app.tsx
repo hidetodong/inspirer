@@ -42,9 +42,24 @@ function useTerminalSize(): { rows: number; cols: number } {
 function hintFor(focus: Pane): string {
   switch (focus) {
     case 'input':  return 'Enter 查询 · Esc 返回列表 · Tab 切焦点 · ? 帮助';
-    case 'list':   return '↑↓/jk 导航 · ⏎ 看详情 · g/G 顶/底 · i 输入 · f 收藏 · d 删除 · r 重查 · Tab 切焦点 · ? 帮助 · q 退出';
+    case 'list':   return '↑↓/jk 导航 · ⏎ 看详情 · g/G 顶/底 · i 输入 · l 切语言 · f 收藏 · d 删除 · r 重查 · Tab 切焦点 · ? 帮助 · q 退出';
     case 'detail': return '↑↓/jk 滚动 · g/G 顶/底 · Esc/Tab 返回列表 · i 输入 · ? 帮助 · q 退出';
   }
+}
+
+const LANG_CYCLE: Array<string | null> = [null, 'en', 'ja', 'zh', 'ko', 'de', 'fr', 'es'];
+const LANG_CYCLE_LABEL: Record<string, string> = {
+  '': '自动', en: '英语', ja: '日语', zh: '中文', ko: '韩语',
+  de: '德语', fr: '法语', es: '西班牙语',
+};
+
+function langLabel(code: string | null): string {
+  return code ? LANG_CYCLE_LABEL[code] ?? code : '自动';
+}
+
+function nextLang(current: string | null): string | null {
+  const idx = LANG_CYCLE.findIndex((l) => l === current);
+  return LANG_CYCLE[(idx + 1) % LANG_CYCLE.length] ?? null;
 }
 
 function focusColor(active: boolean): string | undefined {
@@ -66,6 +81,7 @@ function App({ config }: { config: Config }): React.ReactElement {
   const [inputValue, setInputValue] = useState('');
   const [autoFocused, setAutoFocused] = useState(false);
   const [detailScroll, setDetailScroll] = useState(0);
+  const [forcedLanguage, setForcedLanguage] = useState<string | null>(null);
   const { entries, refresh: refreshHistory } = useHistory(state.search);
   const { entry, refresh: refreshEntry } = useEntry(state.selectedId);
   const lookupState = useLookup();
@@ -138,6 +154,7 @@ function App({ config }: { config: Config }): React.ReactElement {
       if (char === 'k' || key.upArrow) selectNeighbor(-1);
       if (char === 'g') selectAtIndex(0);
       if (char === 'G') selectAtIndex(entries.length - 1);
+      if (char === 'l') setForcedLanguage((cur) => nextLang(cur));
       if (key.return && state.selectedId) dispatch({ type: 'FOCUS', pane: 'detail' });
       if (char === 'f' && state.selectedId) {
         coreToggleFavorite(state.selectedId);
@@ -148,13 +165,17 @@ function App({ config }: { config: Config }): React.ReactElement {
         dispatch({ type: 'CONFIRM_DELETE', id: state.selectedId });
       }
       if (char === 'r' && entry) {
-        lookupState.run({ input: entry.input, inputType: entry.inputType, forceRefresh: true })
-          .then((r) => {
-            if (r) {
-              refreshHistory();
-              dispatch({ type: 'SELECT_ENTRY', id: r.id });
-            }
-          });
+        lookupState.run({
+          input: entry.input,
+          inputType: entry.inputType,
+          language: entry.forcedLanguage,
+          forceRefresh: true,
+        }).then((r) => {
+          if (r) {
+            refreshHistory();
+            dispatch({ type: 'SELECT_ENTRY', id: r.id });
+          }
+        });
       }
     }
   });
@@ -175,7 +196,7 @@ function App({ config }: { config: Config }): React.ReactElement {
   function handleSubmit(value: string): void {
     const trimmed = value.trim();
     if (!trimmed) return;
-    lookupState.run({ input: trimmed }).then((r) => {
+    lookupState.run({ input: trimmed, language: forcedLanguage }).then((r) => {
       if (r) {
         refreshHistory();
         dispatch({ type: 'SELECT_ENTRY', id: r.id });
@@ -252,6 +273,7 @@ function App({ config }: { config: Config }): React.ReactElement {
           onSubmit={handleSubmit}
           focused={inputFocused}
           loading={lookupState.loading}
+          forcedLanguageLabel={langLabel(forcedLanguage)}
         />
       </Box>
     </Box>

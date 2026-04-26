@@ -53,9 +53,10 @@ export function HistoryList({ entries, selectedId, maxRows }: HistoryListProps):
           const selected = e.id === selectedId;
           const marker = selected ? '▸' : ' ';
           const star = e.isFavorite ? ' ★' : '';
+          const langTag = e.forcedLanguage ? ` [${e.forcedLanguage}]` : '';
           return (
             <Text key={e.id} bold={selected} color={selected ? 'cyan' : undefined}>
-              {marker} {e.input}{star}
+              {marker} {e.input}{star}{langTag}
             </Text>
           );
         })}

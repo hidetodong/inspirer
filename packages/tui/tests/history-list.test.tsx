@@ -6,8 +6,8 @@ import { HistoryList } from '../src/views/history-list';
 import type { EntryRow } from '@inspirer/core';
 
 const sampleEntries: EntryRow[] = [
-  { id: '1', input: 'hello', inputNormalized: 'hello', inputType: 'word', detectedLanguage: 'en', providerId: 'p', modelId: 'm', isFavorite: true, createdAt: 1, fields: { original: 'hello', detectedLanguage: 'en', inputType: 'word', senses: [], translationZh: '你好' } },
-  { id: '2', input: 'world', inputNormalized: 'world', inputType: 'word', detectedLanguage: 'en', providerId: 'p', modelId: 'm', isFavorite: false, createdAt: 2, fields: { original: 'world', detectedLanguage: 'en', inputType: 'word', senses: [], translationZh: '世界' } },
+  { id: '1', input: 'hello', inputNormalized: 'hello', inputType: 'word', detectedLanguage: 'en', forcedLanguage: null, providerId: 'p', modelId: 'm', isFavorite: true, createdAt: 1, fields: { original: 'hello', detectedLanguage: 'en', inputType: 'word', senses: [], translationZh: '你好' } },
+  { id: '2', input: 'world', inputNormalized: 'world', inputType: 'word', detectedLanguage: 'en', forcedLanguage: null, providerId: 'p', modelId: 'm', isFavorite: false, createdAt: 2, fields: { original: 'world', detectedLanguage: 'en', inputType: 'word', senses: [], translationZh: '世界' } },
 ];
 
 describe('HistoryList', () => {

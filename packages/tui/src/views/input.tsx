@@ -8,9 +8,12 @@ export interface InputBarProps {
   onSubmit: (v: string) => void;
   focused: boolean;
   loading: boolean;
+  forcedLanguageLabel: string;
 }
 
-export function InputBar({ value, onChange, onSubmit, focused, loading }: InputBarProps): React.ReactElement {
+export function InputBar({
+  value, onChange, onSubmit, focused, loading, forcedLanguageLabel,
+}: InputBarProps): React.ReactElement {
   return (
     <Box>
       <Text color="cyan">🔍 </Text>
@@ -20,6 +23,8 @@ export function InputBar({ value, onChange, onSubmit, focused, loading }: InputB
         <Text color="gray">{value || '按 i 输入查询'}</Text>
       )}
       {loading && <Text color="yellow">  · 查询中…</Text>}
+      <Box flexGrow={1} />
+      <Text color="magenta" dimColor>[语:{forcedLanguageLabel}]</Text>
     </Box>
   );
 }
