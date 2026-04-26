@@ -13,6 +13,9 @@ coverage/
 # packed npm tarballs
 *.tgz
 
+# auto-copied per-package LICENSE (created by prepack from the root LICENSE)
+packages/*/LICENSE
+
 # stray SQLite snapshots (real data lives under ~/.inspirer/)
 *.db
 *.db-journal
