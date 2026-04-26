@@ -1,0 +1,23 @@
+{
+  "name": "@inspirer/tui",
+  "version": "0.0.0",
+  "type": "module",
+  "bin": { "inspirer": "./dist/cli.js" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@inspirer/core": "workspace:*",
+    "ink": "^5.0.1",
+    "meow": "^13.2.0",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "ink-testing-library": "^4.0.0",
+    "tsx": "^4.19.0"
+  }
+}
