@@ -2,7 +2,7 @@
 import meow from 'meow';
 import { runOneShot } from './one-shot.js';
 import { runApp } from './app.js';
-import { registerProvider, createAnthropicProvider } from '@inspirer/core';
+import { loadConfig, registerProvider, createAnthropicProvider } from '@inspirer/core';
 
 const cli = meow(`
   Usage
@@ -20,7 +20,21 @@ const cli = meow(`
   },
 });
 
-registerProvider(createAnthropicProvider());
+const config = await loadConfig();
+const apiKey = config.providers.anthropic.apiKey;
+if (!apiKey) {
+  console.error('请在 ~/.inspirer/config.toml 中配置 [providers.anthropic] 的 apiKey（baseUrl 可选）。');
+  console.error('示例：');
+  console.error('  [providers.anthropic]');
+  console.error('  apiKey = "sk-..."');
+  console.error('  baseUrl = "https://your-endpoint.example.com"');
+  process.exit(1);
+}
+
+registerProvider(createAnthropicProvider({
+  apiKey,
+  baseUrl: config.providers.anthropic.baseUrl ?? undefined,
+}));
 
 const query = cli.input.join(' ').trim();
 const inputType = cli.flags.type as 'word' | 'phrase' | 'sentence' | undefined;
@@ -28,5 +42,5 @@ const inputType = cli.flags.type as 'word' | 'phrase' | 'sentence' | undefined;
 if (query) {
   await runOneShot({ input: query, inputType, forceRefresh: cli.flags.refresh });
 } else {
-  await runApp();
+  await runApp(config);
 }

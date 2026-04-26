@@ -1,7 +1,6 @@
 import React, { useReducer, useState, useEffect } from 'react';
-import { render, Box, Text, useApp, useInput } from 'ink';
+import { render, Box, Text, useApp, useInput, useStdout } from 'ink';
 import {
-  loadConfig,
   toggleFavorite as coreToggleFavorite,
   deleteEntry as coreDeleteEntry,
   type Config,
@@ -15,6 +14,30 @@ import { Detail } from './views/detail.js';
 import { InputBar } from './views/input.js';
 import { HelpOverlay } from './components/help-overlay.js';
 
+const MIN_ROWS = 12;
+const INPUT_BAR_ROWS = 3;
+const HINT_BAR_ROWS = 1;
+const PANE_CHROME_ROWS = 3;
+
+function useTerminalSize(): { rows: number; cols: number } {
+  const { stdout } = useStdout();
+  const [size, setSize] = useState({
+    rows: Math.max(stdout.rows ?? 24, MIN_ROWS),
+    cols: stdout.columns ?? 80,
+  });
+  useEffect(() => {
+    const onResize = (): void => {
+      setSize({
+        rows: Math.max(stdout.rows ?? 24, MIN_ROWS),
+        cols: stdout.columns ?? 80,
+      });
+    };
+    stdout.on('resize', onResize);
+    return () => { stdout.off('resize', onResize); };
+  }, [stdout]);
+  return size;
+}
+
 function App({ config }: { config: Config }): React.ReactElement {
   const [state, dispatch] = useReducer(appReducer, initialState);
   const [inputValue, setInputValue] = useState('');
@@ -22,6 +45,10 @@ function App({ config }: { config: Config }): React.ReactElement {
   const { entry, refresh: refreshEntry } = useEntry(state.selectedId);
   const lookupState = useLookup();
   const { exit } = useApp();
+  const { rows } = useTerminalSize();
+
+  const bodyRows = Math.max(MIN_ROWS - INPUT_BAR_ROWS - HINT_BAR_ROWS, rows - INPUT_BAR_ROWS - HINT_BAR_ROWS);
+  const listMaxRows = Math.max(1, bodyRows - PANE_CHROME_ROWS);
 
   useEffect(() => {
     if (!state.selectedId && entries.length > 0) {
@@ -106,7 +133,24 @@ function App({ config }: { config: Config }): React.ReactElement {
   }
 
   return (
-    <Box flexDirection="column">
+    <Box flexDirection="column" height={rows}>
+      <Box flexGrow={1}>
+        <Box width="25%" borderStyle="round" flexDirection="column" paddingX={1}>
+          <Text bold>历史</Text>
+          <HistoryList entries={entries} selectedId={state.selectedId} maxRows={listMaxRows} />
+        </Box>
+        <Box width="75%" borderStyle="round" flexDirection="column" paddingX={1}>
+          <Text bold>详情</Text>
+          <Detail entry={entry} config={config} />
+        </Box>
+      </Box>
+
+      <Box paddingX={1}>
+        <Text color="gray" dimColor>
+          ↑/↓ 导航  ⏎ 查看  i 输入  f 收藏  d 删除  r 重查  ? 帮助  q 退出
+        </Text>
+      </Box>
+
       <Box borderStyle="round" paddingX={1}>
         <InputBar
           value={inputValue}
@@ -117,25 +161,8 @@ function App({ config }: { config: Config }): React.ReactElement {
         />
       </Box>
 
-      <Box>
-        <Box width="40%" borderStyle="round" flexDirection="column">
-          <Text bold> 历史</Text>
-          <HistoryList entries={entries} selectedId={state.selectedId} />
-        </Box>
-        <Box width="60%" borderStyle="round" flexDirection="column">
-          <Text bold> 详情</Text>
-          <Detail entry={entry} config={config} />
-        </Box>
-      </Box>
-
-      <Box>
-        <Text color="gray" dimColor>
-          ↑/↓ 导航  ⏎ 查看  i 输入  f 收藏  d 删除  r 重查  ? 帮助  q 退出
-        </Text>
-      </Box>
-
       {lookupState.error && (
-        <Box marginTop={1}><Text color="red">错误：{lookupState.error}</Text></Box>
+        <Box><Text color="red">错误：{lookupState.error}</Text></Box>
       )}
 
       {state.confirmDelete && (
@@ -149,16 +176,7 @@ function App({ config }: { config: Config }): React.ReactElement {
   );
 }
 
-export async function runApp(): Promise<void> {
-  const config = await loadConfig();
-  if (!process.env.ANTHROPIC_API_KEY) {
-    render(
-      <Box borderStyle="round" paddingX={1}>
-        <Text color="yellow">未检测到 ANTHROPIC_API_KEY 环境变量。请设置后重启 inspirer。</Text>
-      </Box>
-    );
-    return;
-  }
+export async function runApp(config: Config): Promise<void> {
   const { waitUntilExit } = render(<App config={config} />);
   await waitUntilExit();
 }
