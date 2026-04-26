@@ -11,7 +11,7 @@ export const fieldsByType: Record<InputType, string[]> = {
   ],
   phrase: [
     ...ALWAYS,
-    'examples', 'synonyms', 'antonyms', 'collocations',
+    'pronunciation', 'examples', 'synonyms', 'antonyms', 'collocations',
     'cultural', 'mnemonic', 'difficulty',
   ],
   sentence: [

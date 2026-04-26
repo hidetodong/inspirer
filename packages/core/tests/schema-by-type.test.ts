@@ -19,8 +19,8 @@ describe('schemaForInputType', () => {
     expect(fieldsByType.sentence).toContain('grammar');
   });
 
-  it('phrase excludes pronunciation/etymology/grammar', () => {
-    expect(fieldsByType.phrase).not.toContain('pronunciation');
+  it('phrase includes pronunciation but excludes etymology/grammar', () => {
+    expect(fieldsByType.phrase).toContain('pronunciation');
     expect(fieldsByType.phrase).not.toContain('etymology');
     expect(fieldsByType.phrase).not.toContain('grammar');
   });

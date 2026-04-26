@@ -10,6 +10,9 @@ export const FieldsSchema = z.object({
   pronunciation: z
     .object({
       ipa: z.string().optional(),
+      kana: z.string().optional(),
+      romaji: z.string().optional(),
+      pinyin: z.string().optional(),
       audioHint: z.string().optional(),
     })
     .optional(),

@@ -52,8 +52,21 @@ function buildSystemPrompt(inputType: InputType): string {
     `当前输入被识别为：${inputType}。`,
     '请严格按提供的工具 schema 调用 submit_result，把结构化释义提交回来。',
     '注意：所有面向中文用户的释义/翻译/讲解必须使用简体中文。',
-    'detectedLanguage 必须是 ISO 639-1 两位代码（如 en/zh/ja/de）。',
+    'detectedLanguage 必须是 ISO 639-1 两位代码（如 en/zh/ja/de/ko/fr）。',
     'inputType 必须复述传入类型。original 必须复述原始输入。',
+    '',
+    '关于 pronunciation 字段（按检测到的语言填写对应子字段，其余可省略）：',
+    '- 日语 (ja)：必须填写 kana（完整假名读音，汉字也要标读音；按出现顺序拼接）和 romaji（修正版 Hepburn 体系：',
+    '  ・长音用 ō / ū / ē / ā / ī（如「東京」→ Tōkyō，「お父さん」→ otōsan，不写 oo / ou / oh）；',
+    '  ・促音「っ」用双辅音（如「学校」→ gakkō；「っち」→ tchi 或 cchi）；',
+    '  ・撥音「ん」在 b/m/p 前写 m，否则 n（「新聞」→ shinbun，「散歩」→ sanpo）；',
+    '  ・拗音用 ya/yu/yo（「東京」→ Tōkyō，「客」→ kyaku）；',
+    '  ・助词读音：は→wa，へ→e，を→o；',
+    '  ・し→shi、ち→chi、つ→tsu、ふ→fu、じ→ji、しゃ→sha、しゅ→shu、しょ→sho、ちゃ→cha、じゃ→ja。',
+    '  ・整词通常按词内空格分开，专有名词首字母大写）。kana 和 romaji 必须严格对应同一读音；填写前请逐音核对。可不填 ipa。',
+    '- 中文 (zh)：必须填写 pinyin（带声调符号 ā/á/ǎ/à，多音节空格分隔；轻声不标），可不填 ipa。',
+    '- 韩语 (ko)：可填 romaji 字段为修订版罗马字（Revised Romanization）。',
+    '- 其他语言：填 ipa（国际音标）。',
   ].join('\n');
 }
 
