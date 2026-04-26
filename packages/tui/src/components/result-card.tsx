@@ -54,15 +54,10 @@ function buildSections(f: ResultFields, show: (k: string) => boolean): Section[]
       node: (
         <FieldSection title="释义">
           {f.senses.map((s, i) => (
-            <Box key={i}>
-              {s.pos && (
-                <>
-                  <Text color="magenta">{s.pos}</Text>
-                  <Text> </Text>
-                </>
-              )}
-              <Text>{s.definitionZh}</Text>
-            </Box>
+            <Text key={i}>
+              {s.pos && <Text color="magenta">{s.pos} </Text>}
+              {s.definitionZh}
+            </Text>
           ))}
         </FieldSection>
       ),
@@ -81,13 +76,11 @@ function buildSections(f: ResultFields, show: (k: string) => boolean): Section[]
         <FieldSection title="例句">
           {f.examples.map((ex, i) => (
             <Box key={i} flexDirection="column">
-              <Box>
+              <Text>
                 <Text color="cyan" dimColor>• </Text>
-                <Text>{ex.text}</Text>
-              </Box>
-              <Box marginLeft={2}>
-                <Text color="green" dimColor>{ex.zh}</Text>
-              </Box>
+                {ex.text}
+              </Text>
+              <Text color="green" dimColor>  {ex.zh}</Text>
             </Box>
           ))}
         </FieldSection>
@@ -154,14 +147,14 @@ function PronunciationLine({ p }: { p: NonNullable<ResultFields['pronunciation']
   if (p.ipa) parts.push(p.ipa);
   if (parts.length === 0) return null;
   return (
-    <Box>
+    <Text>
       {parts.map((t, i) => (
         <React.Fragment key={i}>
           {i > 0 && <Text color="gray" dimColor>  ·  </Text>}
           <Text color="yellow">{t}</Text>
         </React.Fragment>
       ))}
-    </Box>
+    </Text>
   );
 }
 
