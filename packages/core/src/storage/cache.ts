@@ -6,6 +6,7 @@ export interface CacheKey {
   inputNormalized: string;
   providerId: string;
   modelId: string;
+  forcedLanguage?: string | null;
 }
 
 interface RawRow {
@@ -14,6 +15,7 @@ interface RawRow {
   input_normalized: string;
   input_type: InputType;
   detected_language: string | null;
+  forced_language: string | null;
   provider_id: string;
   model_id: string;
   fields_json: string;
@@ -25,9 +27,12 @@ export function getCached(key: CacheKey): EntryRow | null {
   const db = openDb();
   const row = db.prepare(`
     SELECT * FROM entries
-    WHERE input_normalized = ? AND provider_id = ? AND model_id = ?
+    WHERE input_normalized = ?
+      AND provider_id = ?
+      AND model_id = ?
+      AND forced_language IS ?
     ORDER BY created_at DESC LIMIT 1
-  `).get(key.inputNormalized, key.providerId, key.modelId) as RawRow | undefined;
+  `).get(key.inputNormalized, key.providerId, key.modelId, key.forcedLanguage ?? null) as RawRow | undefined;
   if (!row) return null;
   return {
     id: row.id,
@@ -35,6 +40,7 @@ export function getCached(key: CacheKey): EntryRow | null {
     inputNormalized: row.input_normalized,
     inputType: row.input_type,
     detectedLanguage: row.detected_language,
+    forcedLanguage: row.forced_language ?? null,
     providerId: row.provider_id,
     modelId: row.model_id,
     fields: JSON.parse(row.fields_json) as ResultFields,

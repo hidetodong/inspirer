@@ -29,15 +29,21 @@ function migrate(db: Database.Database): void {
       input_normalized TEXT NOT NULL,
       input_type TEXT NOT NULL,
       detected_language TEXT,
+      forced_language TEXT,
       provider_id TEXT NOT NULL,
       model_id TEXT NOT NULL,
       fields_json TEXT NOT NULL,
       is_favorite INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL
     );
-    CREATE INDEX IF NOT EXISTS idx_entries_lookup
-      ON entries(input_normalized, provider_id, model_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_entries_recent ON entries(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_entries_favorite ON entries(is_favorite, created_at DESC);
   `);
+
+  const cols = db.prepare(`PRAGMA table_info(entries)`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === 'forced_language')) {
+    db.exec(`ALTER TABLE entries ADD COLUMN forced_language TEXT`);
+  }
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_entries_lookup_v2
+      ON entries(input_normalized, provider_id, model_id, forced_language, created_at DESC)`);
 }

@@ -9,6 +9,7 @@ import { loadConfig } from './config/index.js';
 export interface LookupOptions {
   input: string;
   inputType?: InputType;
+  language?: string | null;
   forceRefresh?: boolean;
   providerId?: string;
   modelId?: string;
@@ -19,6 +20,7 @@ export interface LookupResult {
   input: string;
   inputType: InputType;
   detectedLanguage: string;
+  forcedLanguage: string | null;
   fields: ResultFields;
   meta: {
     provider: string;
@@ -39,6 +41,7 @@ function rowToResult(row: EntryRow, cached: boolean): LookupResult {
     input: row.input,
     inputType: row.inputType,
     detectedLanguage: row.detectedLanguage ?? '',
+    forcedLanguage: row.forcedLanguage,
     fields: row.fields,
     meta: {
       provider: row.providerId,
@@ -54,10 +57,11 @@ export async function lookup(opts: LookupOptions): Promise<LookupResult> {
   const inputType = opts.inputType ?? detectInputType(opts.input);
   const providerId = opts.providerId ?? cfg.defaultProvider;
   const modelId = opts.modelId ?? cfg.defaultModel;
+  const forcedLanguage = opts.language ?? null;
   const inputNormalized = normalize(opts.input, inputType);
 
   if (!opts.forceRefresh) {
-    const cached = getCached({ inputNormalized, providerId, modelId });
+    const cached = getCached({ inputNormalized, providerId, modelId, forcedLanguage });
     if (cached) return rowToResult(cached, true);
   }
 
@@ -68,6 +72,7 @@ export async function lookup(opts: LookupOptions): Promise<LookupResult> {
     inputType,
     schema,
     model: modelId,
+    forcedLanguage,
   });
 
   const fields = schema.parse(data) as ResultFields;
@@ -76,6 +81,7 @@ export async function lookup(opts: LookupOptions): Promise<LookupResult> {
     inputNormalized,
     inputType,
     detectedLanguage: fields.detectedLanguage ?? null,
+    forcedLanguage,
     providerId,
     modelId,
     fields,

@@ -9,5 +9,6 @@ export interface LLMProvider {
     inputType: InputType;
     schema: ZodTypeAny;
     model?: string;
+    forcedLanguage?: string | null;
   }): Promise<{ data: unknown; modelUsed: string }>;
 }

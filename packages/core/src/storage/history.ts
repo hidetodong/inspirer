@@ -8,6 +8,7 @@ export interface EntryRow {
   inputNormalized: string;
   inputType: InputType;
   detectedLanguage: string | null;
+  forcedLanguage: string | null;
   providerId: string;
   modelId: string;
   fields: ResultFields;
@@ -20,6 +21,7 @@ export interface InsertEntryInput {
   inputNormalized: string;
   inputType: InputType;
   detectedLanguage: string | null;
+  forcedLanguage?: string | null;
   providerId: string;
   modelId: string;
   fields: ResultFields;
@@ -30,15 +32,16 @@ export function insertEntry(input: InsertEntryInput): string {
   const id = nanoid();
   db.prepare(`
     INSERT INTO entries
-      (id, input, input_normalized, input_type, detected_language,
+      (id, input, input_normalized, input_type, detected_language, forced_language,
        provider_id, model_id, fields_json, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id,
     input.input,
     input.inputNormalized,
     input.inputType,
     input.detectedLanguage,
+    input.forcedLanguage ?? null,
     input.providerId,
     input.modelId,
     JSON.stringify(input.fields),
@@ -102,6 +105,7 @@ interface RawRow {
   input_normalized: string;
   input_type: InputType;
   detected_language: string | null;
+  forced_language: string | null;
   provider_id: string;
   model_id: string;
   fields_json: string;
@@ -116,6 +120,7 @@ function rowToEntry(row: RawRow): EntryRow {
     inputNormalized: row.input_normalized,
     inputType: row.input_type,
     detectedLanguage: row.detected_language,
+    forcedLanguage: row.forced_language ?? null,
     providerId: row.provider_id,
     modelId: row.model_id,
     fields: JSON.parse(row.fields_json) as ResultFields,

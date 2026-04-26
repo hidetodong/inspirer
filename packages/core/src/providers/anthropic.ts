@@ -23,19 +23,19 @@ export function createAnthropicProvider(opts: AnthropicProviderOptions = {}): LL
   return {
     id: 'anthropic',
     defaultModel,
-    async query({ input, inputType, schema, model }) {
+    async query({ input, inputType, schema, model, forcedLanguage }) {
       const jsonSchema = zodToJsonSchema(schema, { target: 'openApi3' });
       const response = await client.messages.create({
         model: model ?? defaultModel,
         max_tokens: 4096,
-        system: buildSystemPrompt(inputType),
+        system: buildSystemPrompt(inputType, forcedLanguage ?? null),
         tools: [{
           name: TOOL_NAME,
           description: '提交针对查询输入的结构化分段释义',
           input_schema: jsonSchema as never,
         }],
         tool_choice: { type: 'tool', name: TOOL_NAME },
-        messages: [{ role: 'user', content: buildUserPrompt(input, inputType) }],
+        messages: [{ role: 'user', content: buildUserPrompt(input, inputType, forcedLanguage ?? null) }],
       });
       const tool = response.content.find((b) => b.type === 'tool_use');
       if (!tool || tool.type !== 'tool_use') {
@@ -46,10 +46,13 @@ export function createAnthropicProvider(opts: AnthropicProviderOptions = {}): LL
   };
 }
 
-function buildSystemPrompt(inputType: InputType): string {
+function buildSystemPrompt(inputType: InputType, forcedLanguage: string | null): string {
   return [
     '你是一个高质量的多语→中文释义助手。',
     `当前输入被识别为：${inputType}。`,
+    forcedLanguage
+      ? `用户强制要求把输入当作 ${forcedLanguage} 语言来解析（而不是按内容自动检测），detectedLanguage 必须返回 "${forcedLanguage}"。如果输入在该语言中存在多个解读，按最自然/常用的处理。`
+      : '',
     '请严格按提供的工具 schema 调用 submit_result，把结构化释义提交回来。',
     '注意：所有面向中文用户的释义/翻译/讲解必须使用简体中文。',
     'detectedLanguage 必须是 ISO 639-1 两位代码（如 en/zh/ja/de/ko/fr）。',
@@ -70,6 +73,7 @@ function buildSystemPrompt(inputType: InputType): string {
   ].join('\n');
 }
 
-function buildUserPrompt(input: string, inputType: InputType): string {
-  return `请对以下 ${inputType} 进行结构化释义：\n\n${input}`;
+function buildUserPrompt(input: string, inputType: InputType, forcedLanguage: string | null): string {
+  const langHint = forcedLanguage ? `（请按 ${forcedLanguage} 语言解析）` : '';
+  return `请对以下 ${inputType}${langHint} 进行结构化释义：\n\n${input}`;
 }
