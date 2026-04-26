@@ -1,5 +1,5 @@
 import type { ZodTypeAny } from 'zod';
-import type { InputType } from '../schema/fields';
+import type { InputType } from '../schema/fields.js';
 
 export interface LLMProvider {
   id: string;

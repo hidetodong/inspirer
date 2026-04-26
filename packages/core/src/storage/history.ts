@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid';
-import { openDb } from './db';
-import type { ResultFields, InputType } from '../schema/fields';
+import { openDb } from './db.js';
+import type { ResultFields, InputType } from '../schema/fields.js';
 
 export interface EntryRow {
   id: string;

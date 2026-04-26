@@ -1,6 +1,6 @@
-import { openDb } from './db';
-import type { EntryRow } from './history';
-import type { ResultFields, InputType } from '../schema/fields';
+import { openDb } from './db.js';
+import type { EntryRow } from './history.js';
+import type { ResultFields, InputType } from '../schema/fields.js';
 
 export interface CacheKey {
   inputNormalized: string;

@@ -1,10 +1,10 @@
-import { detectInputType } from './input-type';
-import { schemaForInputType } from './schema/by-type';
-import type { ResultFields, InputType } from './schema/fields';
-import { getProvider } from './providers/registry';
-import { getCached } from './storage/cache';
-import { insertEntry, getEntryById, type EntryRow } from './storage/history';
-import { loadConfig } from './config';
+import { detectInputType } from './input-type.js';
+import { schemaForInputType } from './schema/by-type.js';
+import type { ResultFields, InputType } from './schema/fields.js';
+import { getProvider } from './providers/registry.js';
+import { getCached } from './storage/cache.js';
+import { insertEntry, getEntryById, type EntryRow } from './storage/history.js';
+import { loadConfig } from './config/index.js';
 
 export interface LookupOptions {
   input: string;

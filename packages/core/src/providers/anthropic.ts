@@ -1,8 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import type { ZodTypeAny } from 'zod';
-import type { LLMProvider } from './types';
-import type { InputType } from '../schema/fields';
+import type { LLMProvider } from './types.js';
+import type { InputType } from '../schema/fields.js';
 
 const TOOL_NAME = 'submit_result';
 

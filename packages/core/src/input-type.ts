@@ -1,4 +1,4 @@
-import type { InputType } from './schema/fields';
+import type { InputType } from './schema/fields.js';
 
 const TERMINAL = /[.!?。！？]$/;
 

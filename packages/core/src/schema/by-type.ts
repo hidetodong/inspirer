@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FieldsSchema, type InputType } from './fields';
+import { FieldsSchema, type InputType } from './fields.js';
 
 const ALWAYS = ['original', 'detectedLanguage', 'inputType', 'senses', 'translationZh'] as const;
 

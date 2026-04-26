@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
-import { dbPath, inspirerHome } from '../paths';
+import { dbPath, inspirerHome } from '../paths.js';
 
 let _db: Database.Database | null = null;
 

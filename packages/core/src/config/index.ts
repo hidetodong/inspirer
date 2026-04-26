@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { parse, stringify } from 'smol-toml';
-import { configPath, inspirerHome } from '../paths';
+import { configPath, inspirerHome } from '../paths.js';
 
 export interface Config {
   defaultProvider: string;
