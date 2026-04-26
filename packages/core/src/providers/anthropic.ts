@@ -16,7 +16,7 @@ export interface AnthropicProviderOptions {
 export function createAnthropicProvider(opts: AnthropicProviderOptions = {}): LLMProvider {
   const client = opts.client ?? new Anthropic({
     apiKey: opts.apiKey,
-    ...(opts.baseUrl ? { baseURL: opts.baseUrl } : {}),
+    baseURL: opts.baseUrl ?? 'https://api.anthropic.com',
   });
   const defaultModel = opts.defaultModel ?? 'claude-opus-4-7';
 
