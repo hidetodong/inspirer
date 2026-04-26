@@ -69,9 +69,9 @@ function focusColor(active: boolean): string | undefined {
 const SECTION_END = 9999;
 
 function estimateMaxSections(detailBodyRows: number): number {
-  const ROWS_PER_SECTION = 4;
-  const HEADER_ROWS = 3;
-  const FOOTER_ROWS = 2;
+  const ROWS_PER_SECTION = 6;
+  const HEADER_ROWS = 4;
+  const FOOTER_ROWS = 3;
   const usable = detailBodyRows - HEADER_ROWS - FOOTER_ROWS;
   return Math.max(1, Math.floor(usable / ROWS_PER_SECTION));
 }
@@ -230,6 +230,7 @@ function App({ config }: { config: Config }): React.ReactElement {
           borderColor={focusColor(listFocused)}
           flexDirection="column"
           paddingX={1}
+          overflowY="hidden"
         >
           <Text color={listFocused ? 'cyan' : 'gray'} dimColor={!listFocused}>
             {listFocused ? '◉ ' : '  '}历史
@@ -242,6 +243,7 @@ function App({ config }: { config: Config }): React.ReactElement {
           borderColor={focusColor(detailFocused)}
           flexDirection="column"
           paddingX={1}
+          overflowY="hidden"
         >
           <Detail
             entry={entry}
