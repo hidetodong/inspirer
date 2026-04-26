@@ -2,7 +2,7 @@ import React from 'react';
 import { render } from 'ink-testing-library';
 import { describe, it, expect } from 'vitest';
 import { CandidatePicker } from '../src/components/candidate-picker';
-import type { ExpressionCandidate } from '@inspirer/core';
+import type { ExpressionCandidate } from '@hidetoxic/inspirer-core';
 
 const sample: ExpressionCandidate[] = [
   { expression: 'You got this!', inputType: 'sentence', briefZh: '日常鼓励', register: 'casual' },

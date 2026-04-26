@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { suggestExpressions, type SuggestOptions, type SuggestResult } from '@inspirer/core';
+import { suggestExpressions, type SuggestOptions, type SuggestResult } from '@hidetoxic/inspirer-core';
 
 export interface UseExpressionsState {
   loading: boolean;

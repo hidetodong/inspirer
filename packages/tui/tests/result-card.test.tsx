@@ -2,7 +2,7 @@ import React from 'react';
 import { render } from 'ink-testing-library';
 import { describe, it, expect } from 'vitest';
 import { ResultCard } from '../src/components/result-card';
-import type { LookupResult } from '@inspirer/core';
+import type { LookupResult } from '@hidetoxic/inspirer-core';
 
 const sample: LookupResult = {
   id: 'id1',

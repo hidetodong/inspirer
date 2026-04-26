@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Text } from 'ink';
-import type { EntryRow } from '@inspirer/core';
+import type { EntryRow } from '@hidetoxic/inspirer-core';
 
 export interface HistoryListProps {
   entries: EntryRow[];

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getHistory, type EntryRow } from '@inspirer/core';
+import { getHistory, type EntryRow } from '@hidetoxic/inspirer-core';
 
 export function useHistory(search: string): {
   entries: EntryRow[];

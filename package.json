@@ -1,14 +1,25 @@
 {
   "name": "inspirer-monorepo",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
+  "description": "Monorepo for Inspirer — a TUI dictionary tool that turns any word/phrase/sentence into structured Chinese explanations via an LLM.",
+  "license": "MIT",
+  "author": "hidetoxic <hidetoxic@gmail.com>",
+  "homepage": "https://github.com/xingzidong/inspirer",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xingzidong/inspirer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xingzidong/inspirer/issues"
+  },
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "dev:tui": "pnpm --filter @inspirer/tui dev"
+    "dev:tui": "pnpm --filter @hidetoxic/inspirer dev"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

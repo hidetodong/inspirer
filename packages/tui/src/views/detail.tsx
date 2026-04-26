@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Text } from 'ink';
-import type { EntryRow, Config } from '@inspirer/core';
+import type { EntryRow, Config } from '@hidetoxic/inspirer-core';
 import { ResultCard, type SectionWindow } from '../components/result-card.js';
 
 export interface DetailProps {

@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { lookup, type LookupOptions, type LookupResult } from '@inspirer/core';
+import { lookup, type LookupOptions, type LookupResult } from '@hidetoxic/inspirer-core';
 
 export interface UseLookupState {
   loading: boolean;

@@ -2,7 +2,7 @@
 import meow from 'meow';
 import { runOneShot } from './one-shot.js';
 import { runApp } from './app.js';
-import { loadConfig, registerProvider, createAnthropicProvider } from '@inspirer/core';
+import { loadConfig, registerProvider, createAnthropicProvider } from '@hidetoxic/inspirer-core';
 
 const cli = meow(`
   Usage

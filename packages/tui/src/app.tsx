@@ -4,7 +4,7 @@ import {
   toggleFavorite as coreToggleFavorite,
   deleteEntry as coreDeleteEntry,
   type Config,
-} from '@inspirer/core';
+} from '@hidetoxic/inspirer-core';
 import { appReducer, initialState, type Pane } from './reducer.js';
 import { useHistory } from './hooks/use-history.js';
 import { useEntry } from './hooks/use-entry.js';

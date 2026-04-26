@@ -1,8 +1,37 @@
 {
-  "name": "@inspirer/tui",
-  "version": "0.0.0",
+  "name": "@hidetoxic/inspirer",
+  "version": "0.1.0",
+  "description": "Inspirer — a TUI dictionary tool. Look up any word/phrase/sentence (any language → Chinese explanation), find idiomatic ways to express something in a target language, and keep everything in a searchable local history. Powered by an LLM.",
+  "license": "MIT",
+  "author": "hidetoxic <hidetoxic@gmail.com>",
+  "homepage": "https://github.com/xingzidong/inspirer",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xingzidong/inspirer.git",
+    "directory": "packages/tui"
+  },
+  "bugs": {
+    "url": "https://github.com/xingzidong/inspirer/issues"
+  },
+  "keywords": [
+    "tui",
+    "cli",
+    "dictionary",
+    "translation",
+    "chinese",
+    "language-learning",
+    "ink",
+    "llm",
+    "anthropic",
+    "claude"
+  ],
   "type": "module",
   "bin": { "inspirer": "./dist/cli.js" },
+  "files": ["dist", "README.md", "LICENSE"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": { "node": ">=20" },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx src/cli.ts",
@@ -10,7 +39,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@inspirer/core": "workspace:*",
+    "@hidetoxic/inspirer-core": "workspace:*",
     "ink": "^5.0.1",
     "ink-spinner": "^5.0.0",
     "ink-text-input": "^6.0.0",

@@ -45,7 +45,7 @@ importers:
 
   packages/tui:
     dependencies:
-      '@inspirer/core':
+      '@hidetoxic/inspirer-core':
         specifier: workspace:*
         version: link:../core
       ink:

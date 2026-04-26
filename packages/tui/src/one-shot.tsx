@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { render, Box, Text } from 'ink';
 import Spinner from 'ink-spinner';
-import { lookup, loadConfig, type LookupResult, type LookupOptions } from '@inspirer/core';
+import { lookup, loadConfig, type LookupResult, type LookupOptions } from '@hidetoxic/inspirer-core';
 import { ResultCard } from './components/result-card.js';
 
 interface OneShotProps {

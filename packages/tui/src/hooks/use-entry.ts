@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getById, type EntryRow } from '@inspirer/core';
+import { getById, type EntryRow } from '@hidetoxic/inspirer-core';
 
 export function useEntry(id: string | null): {
   entry: EntryRow | null;

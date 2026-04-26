@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Text } from 'ink';
-import type { LookupResult, ResultFields } from '@inspirer/core';
+import type { LookupResult, ResultFields } from '@hidetoxic/inspirer-core';
 import { FieldSection } from './field-section.js';
 
 export interface SectionWindow {

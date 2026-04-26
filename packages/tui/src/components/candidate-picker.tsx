@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Text } from 'ink';
-import type { ExpressionCandidate } from '@inspirer/core';
+import type { ExpressionCandidate } from '@hidetoxic/inspirer-core';
 
 export interface CandidatePickerProps {
   query: string;

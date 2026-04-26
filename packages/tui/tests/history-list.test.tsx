@@ -3,7 +3,7 @@ import React from 'react';
 import { render } from 'ink-testing-library';
 import { describe, it, expect } from 'vitest';
 import { HistoryList, groupedEntryOrder } from '../src/views/history-list';
-import type { EntryRow } from '@inspirer/core';
+import type { EntryRow } from '@hidetoxic/inspirer-core';
 
 function entry(over: Partial<EntryRow>): EntryRow {
   return {

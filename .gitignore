@@ -6,3 +6,15 @@ dist/
 .env.local
 coverage/
 *.log
+
+# local Claude Code state
+.claude/
+
+# packed npm tarballs
+*.tgz
+
+# stray SQLite snapshots (real data lives under ~/.inspirer/)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
