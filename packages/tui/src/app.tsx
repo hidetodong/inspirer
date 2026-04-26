@@ -47,7 +47,7 @@ function hintFor(focus: Pane, mode: InputMode): string {
   }
   switch (focus) {
     case 'input':  return 'Enter 查询 · Esc 返回列表 · Tab 切焦点 · ? 帮助';
-    case 'list':   return '↑↓/jk 导航 · ⏎ 看详情 · g/G 顶/底 · i 输入 · e 地道表达 · z 折叠分组 · l 切语言 · f 收藏 · d 删除 · r 重查 · Tab 切焦点 · ? 帮助 · q 退出';
+    case 'list':   return '↑↓/jk 导航 · ⏎ 看详情 · g/G 顶/底 · i 输入 · e 地道表达 · z 折叠分组/展开全部 · l 切语言 · f 收藏 · d 删除 · r 重查 · Tab 切焦点 · ? 帮助 · q 退出';
     case 'detail': return '↑↓/jk 滚动 · g/G 顶/底 · Esc/Tab 返回列表 · i 输入 · e 地道表达 · ? 帮助 · q 退出';
   }
 }
@@ -295,30 +295,40 @@ function App({ config }: { config: Config }): React.ReactElement {
 
   function toggleCurrentGroup(): void {
     const cur = entries.find((e) => e.id === state.selectedId);
-    if (!cur || cur.sourceKind !== 'suggest' || !cur.sourceQuery) return;
-    const q = cur.sourceQuery;
-    const willCollapse = !collapsedQueries.has(q);
-    const next = new Set(collapsedQueries);
-    if (willCollapse) next.add(q); else next.delete(q);
-    setCollapsedQueries(next);
 
-    if (willCollapse) {
-      // Selection just became invisible — move it to the nearest still-visible
-      // entry, preferring the next one downward so j/k flow stays predictable.
-      const fullOrder = groupedEntryOrder(entries);
-      const visibleAfter = groupedEntryOrder(entries, next);
-      const visibleSet = new Set(visibleAfter.map((e) => e.id));
-      const curIdx = fullOrder.findIndex((e) => e.id === cur.id);
-      let pickedId: string | null = null;
-      for (let i = curIdx + 1; i < fullOrder.length; i += 1) {
-        if (visibleSet.has(fullOrder[i]!.id)) { pickedId = fullOrder[i]!.id; break; }
-      }
-      if (!pickedId) {
-        for (let i = curIdx - 1; i >= 0; i -= 1) {
+    // On a suggest entry → toggle that group.
+    if (cur && cur.sourceKind === 'suggest' && cur.sourceQuery) {
+      const q = cur.sourceQuery;
+      const willCollapse = !collapsedQueries.has(q);
+      const next = new Set(collapsedQueries);
+      if (willCollapse) next.add(q); else next.delete(q);
+      setCollapsedQueries(next);
+
+      if (willCollapse) {
+        // Selection just became invisible — move it to the nearest still-visible
+        // entry, preferring the next one downward so j/k flow stays predictable.
+        const fullOrder = groupedEntryOrder(entries);
+        const visibleAfter = groupedEntryOrder(entries, next);
+        const visibleSet = new Set(visibleAfter.map((e) => e.id));
+        const curIdx = fullOrder.findIndex((e) => e.id === cur.id);
+        let pickedId: string | null = null;
+        for (let i = curIdx + 1; i < fullOrder.length; i += 1) {
           if (visibleSet.has(fullOrder[i]!.id)) { pickedId = fullOrder[i]!.id; break; }
         }
+        if (!pickedId) {
+          for (let i = curIdx - 1; i >= 0; i -= 1) {
+            if (visibleSet.has(fullOrder[i]!.id)) { pickedId = fullOrder[i]!.id; break; }
+          }
+        }
+        dispatch({ type: 'SELECT_ENTRY', id: pickedId });
       }
-      dispatch({ type: 'SELECT_ENTRY', id: pickedId });
+      return;
+    }
+
+    // Off any suggest group. If anything is collapsed, expand everything so
+    // the user always has a clean escape hatch from the folded state.
+    if (collapsedQueries.size > 0) {
+      setCollapsedQueries(new Set());
     }
   }
 
@@ -359,6 +369,12 @@ function App({ config }: { config: Config }): React.ReactElement {
     const sourceQuery = translateOriginalQuery || expressionsState.result.query;
     const target = targetLanguage;
     setBatchProgress({ done: 0, total: picks.length });
+
+    if (collapsedQueries.has(sourceQuery)) {
+      const next = new Set(collapsedQueries);
+      next.delete(sourceQuery);
+      setCollapsedQueries(next);
+    }
 
     const insertedIds: string[] = [];
     for (let i = 0; i < picks.length; i += 1) {
