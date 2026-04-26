@@ -281,6 +281,22 @@ function App({ config }: { config: Config }): React.ReactElement {
 }
 
 export async function runApp(config: Config): Promise<void> {
-  const { waitUntilExit } = render(<App config={config} />);
-  await waitUntilExit();
+  const stdout = process.stdout;
+  const useAltScreen = stdout.isTTY === true;
+  let cleaned = false;
+  const leaveAltScreen = (): void => {
+    if (cleaned) return;
+    cleaned = true;
+    if (useAltScreen) stdout.write('\x1B[?1049l');
+  };
+
+  if (useAltScreen) stdout.write('\x1B[?1049h\x1B[H');
+  process.once('exit', leaveAltScreen);
+
+  try {
+    const { waitUntilExit } = render(<App config={config} />);
+    await waitUntilExit();
+  } finally {
+    leaveAltScreen();
+  }
 }
