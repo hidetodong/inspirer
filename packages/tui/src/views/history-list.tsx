@@ -46,20 +46,22 @@ export function HistoryList({ entries, selectedId, maxRows }: HistoryListProps):
   return (
     <Box flexDirection="column">
       {window.hiddenAbove > 0 && (
-        <Text color="gray" dimColor>↑ 上面还有 {window.hiddenAbove} 条</Text>
+        <Text color="gray" dimColor>  ↑ 上面还有 {window.hiddenAbove} 条</Text>
       )}
-      {window.items.map((e) => {
-        const selected = e.id === selectedId;
-        const marker = selected ? '▸' : ' ';
-        const star = e.isFavorite ? ' ★' : '';
-        return (
-          <Text key={e.id} bold={selected} color={selected ? 'cyan' : undefined}>
-            {marker} {e.input}{star}
-          </Text>
-        );
-      })}
+      <Box flexDirection="column" marginLeft={2}>
+        {window.items.map((e) => {
+          const selected = e.id === selectedId;
+          const marker = selected ? '▸' : ' ';
+          const star = e.isFavorite ? ' ★' : '';
+          return (
+            <Text key={e.id} bold={selected} color={selected ? 'cyan' : undefined}>
+              {marker} {e.input}{star}
+            </Text>
+          );
+        })}
+      </Box>
       {window.hiddenBelow > 0 && (
-        <Text color="gray" dimColor>↓ 下面还有 {window.hiddenBelow} 条</Text>
+        <Text color="gray" dimColor>  ↓ 下面还有 {window.hiddenBelow} 条</Text>
       )}
     </Box>
   );

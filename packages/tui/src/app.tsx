@@ -17,7 +17,8 @@ import { HelpOverlay } from './components/help-overlay.js';
 const MIN_ROWS = 12;
 const INPUT_BAR_ROWS = 3;
 const HINT_BAR_ROWS = 1;
-const PANE_CHROME_ROWS = 3;
+const HISTORY_CHROME_ROWS = 3; // border-top + title + border-bottom
+const DETAIL_CHROME_ROWS = 2;  // border-top + border-bottom (no title)
 
 function useTerminalSize(): { rows: number; cols: number } {
   const { stdout } = useStdout();
@@ -73,8 +74,8 @@ function App({ config }: { config: Config }): React.ReactElement {
 
   const totalRows = Math.max(MIN_ROWS, rows - 1);
   const bodyRows = Math.max(MIN_ROWS - INPUT_BAR_ROWS - HINT_BAR_ROWS, totalRows - INPUT_BAR_ROWS - HINT_BAR_ROWS);
-  const listMaxRows = Math.max(1, bodyRows - PANE_CHROME_ROWS);
-  const detailMaxSections = estimateMaxSections(bodyRows - PANE_CHROME_ROWS);
+  const listMaxRows = Math.max(1, bodyRows - HISTORY_CHROME_ROWS);
+  const detailMaxSections = estimateMaxSections(bodyRows - DETAIL_CHROME_ROWS);
 
   useEffect(() => {
     if (!state.selectedId && entries.length > 0) {
@@ -221,9 +222,6 @@ function App({ config }: { config: Config }): React.ReactElement {
           flexDirection="column"
           paddingX={1}
         >
-          <Text color={detailFocused ? 'cyan' : 'gray'} dimColor={!detailFocused}>
-            {detailFocused ? '◉ ' : '  '}详情
-          </Text>
           <Detail
             entry={entry}
             config={config}
