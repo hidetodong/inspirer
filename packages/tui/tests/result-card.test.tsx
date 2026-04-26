@@ -22,15 +22,15 @@ const sample: LookupResult = {
 };
 
 describe('ResultCard', () => {
-  it('renders header with input, ipa, type, language', () => {
+  it('renders header with input + pronunciation; type/lang in zh footer', () => {
     const { lastFrame } = render(
       <ResultCard result={sample} displayFields={['pronunciation','senses','translationZh','examples']} />
     );
     const out = lastFrame() ?? '';
     expect(out).toContain('hello');
     expect(out).toContain('/həˈləʊ/');
-    expect(out).toContain('word');
-    expect(out).toContain('en');
+    expect(out).toContain('单词');
+    expect(out).toContain('英语');
   });
 
   it('renders senses and examples sections', () => {

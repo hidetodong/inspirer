@@ -209,8 +209,8 @@ function App({ config }: { config: Config }): React.ReactElement {
           flexDirection="column"
           paddingX={1}
         >
-          <Text bold color={listFocused ? 'cyan' : undefined}>
-            历史{listFocused ? ' ◉' : ''}
+          <Text color={listFocused ? 'cyan' : 'gray'} dimColor={!listFocused}>
+            {listFocused ? '◉ ' : '  '}历史
           </Text>
           <HistoryList entries={entries} selectedId={state.selectedId} maxRows={listMaxRows} />
         </Box>
@@ -221,8 +221,8 @@ function App({ config }: { config: Config }): React.ReactElement {
           flexDirection="column"
           paddingX={1}
         >
-          <Text bold color={detailFocused ? 'cyan' : undefined}>
-            详情{detailFocused ? ' ◉' : ''}
+          <Text color={detailFocused ? 'cyan' : 'gray'} dimColor={!detailFocused}>
+            {detailFocused ? '◉ ' : '  '}详情
           </Text>
           <Detail
             entry={entry}
