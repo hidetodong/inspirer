@@ -8,6 +8,7 @@ export interface CandidatePickerProps {
   targetLanguageLabel: string;
   candidates: ExpressionCandidate[];
   selectedIndex: number;
+  checkedIndices?: ReadonlySet<number>;
 }
 
 const REGISTER_ZH: Record<string, string> = {
@@ -37,30 +38,37 @@ export function CandidatePicker({
   targetLanguageLabel,
   candidates,
   selectedIndex,
+  checkedIndices,
 }: CandidatePickerProps): React.ReactElement {
+  const checkedCount = checkedIndices ? checkedIndices.size : 0;
   return (
     <Box flexDirection="column">
       <Text>
         <Text color="cyan" bold>{query}</Text>
         <Text color="gray" dimColor>  →  </Text>
         <Text color="magenta">{targetLanguageLabel}（{targetLanguage}）</Text>
+        {checkedCount > 0 && (
+          <Text color="yellow" dimColor>  · 已选 {checkedCount}</Text>
+        )}
       </Text>
       <Box flexDirection="column" marginTop={1}>
         {candidates.map((c, i) => {
           const selected = i === selectedIndex;
+          const checked = checkedIndices ? checkedIndices.has(i) : false;
           const marker = selected ? '▸' : ' ';
+          const checkbox = checked ? '[✓]' : '[ ]';
           const reg = registerLabel(c.register);
           const itype = inputTypeLabel(c.inputType);
           return (
             <Box key={i} flexDirection="column" marginBottom={1}>
               <Text bold={selected} color={selected ? 'cyan' : undefined}>
-                {marker} {c.expression}
+                {marker} <Text color={checked ? 'green' : 'gray'}>{checkbox}</Text> {c.expression}
                 {reg ? <Text color="yellow" dimColor>  [{reg}]</Text> : null}
                 <Text color="gray" dimColor>  · {itype}</Text>
               </Text>
-              <Text color="green" dimColor>    {c.briefZh}</Text>
+              <Text color="green" dimColor>        {c.briefZh}</Text>
               {c.notes && (
-                <Text color="gray" dimColor>    {c.notes}</Text>
+                <Text color="gray" dimColor>        {c.notes}</Text>
               )}
             </Box>
           );
@@ -68,7 +76,7 @@ export function CandidatePicker({
       </Box>
       <Box marginTop={1}>
         <Text color="gray" dimColor>
-          ↑↓/jk 选择 · ⏎ 查这条并加入历史 · Esc 取消
+          ↑↓/jk 移动 · 空格 勾选 · ⏎ 查{checkedCount > 0 ? `已勾选 ${checkedCount} 项` : '当前项'}并加入历史 · Esc 取消
         </Text>
       </Box>
     </Box>

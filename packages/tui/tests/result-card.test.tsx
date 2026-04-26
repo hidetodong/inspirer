@@ -20,6 +20,8 @@ const sample: LookupResult = {
     examples: [{ text: 'Hello!', zh: '你好！' }],
   },
   meta: { provider: 'anthropic', model: 'claude-opus-4-7', createdAt: 0, cached: true },
+  sourceKind: 'lookup',
+  sourceQuery: null,
 };
 
 describe('ResultCard', () => {

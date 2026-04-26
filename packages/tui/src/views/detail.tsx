@@ -27,6 +27,8 @@ export function Detail({ entry, config, sectionWindow }: DetailProps): React.Rea
         forcedLanguage: entry.forcedLanguage,
         fields: entry.fields,
         meta: { provider: entry.providerId, model: entry.modelId, createdAt: entry.createdAt, cached: true },
+        sourceKind: entry.sourceKind,
+        sourceQuery: entry.sourceQuery,
       }}
       displayFields={config.display.fields}
       sectionWindow={sectionWindow}

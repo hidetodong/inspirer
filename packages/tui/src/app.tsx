@@ -10,7 +10,7 @@ import { useHistory } from './hooks/use-history.js';
 import { useEntry } from './hooks/use-entry.js';
 import { useLookup } from './hooks/use-lookup.js';
 import { useExpressions } from './hooks/use-expressions.js';
-import { HistoryList } from './views/history-list.js';
+import { HistoryList, groupedEntryOrder } from './views/history-list.js';
 import { Detail } from './views/detail.js';
 import { InputBar, type InputMode } from './views/input.js';
 import { HelpOverlay } from './components/help-overlay.js';
@@ -101,6 +101,8 @@ function App({ config }: { config: Config }): React.ReactElement {
   const [inputMode, setInputMode] = useState<InputMode>('lookup');
   const [targetLanguage, setTargetLanguage] = useState<string>('en');
   const [pickerIndex, setPickerIndex] = useState(0);
+  const [checkedIndices, setCheckedIndices] = useState<Set<number>>(() => new Set());
+  const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
   const { entries, refresh: refreshHistory } = useHistory(state.search);
   const { entry, refresh: refreshEntry } = useEntry(state.selectedId);
   const lookupState = useLookup();
@@ -125,6 +127,17 @@ function App({ config }: { config: Config }): React.ReactElement {
     setInputMode('lookup');
     expressionsState.clear();
     setPickerIndex(0);
+    setCheckedIndices(new Set());
+    setBatchProgress(null);
+  }
+
+  function toggleChecked(idx: number): void {
+    setCheckedIndices((cur) => {
+      const next = new Set(cur);
+      if (next.has(idx)) next.delete(idx);
+      else next.add(idx);
+      return next;
+    });
   }
 
   const totalRows = Math.max(MIN_ROWS, rows - 1);
@@ -134,7 +147,8 @@ function App({ config }: { config: Config }): React.ReactElement {
 
   useEffect(() => {
     if (!state.selectedId && entries.length > 0) {
-      dispatch({ type: 'SELECT_ENTRY', id: entries[0]!.id });
+      const order = groupedEntryOrder(entries);
+      if (order.length > 0) dispatch({ type: 'SELECT_ENTRY', id: order[0]!.id });
     }
   }, [entries, state.selectedId]);
 
@@ -167,6 +181,7 @@ function App({ config }: { config: Config }): React.ReactElement {
     }
 
     if (pickerOpen && candidates) {
+      if (batchProgress) return;
       if (key.escape) { exitTranslateMode(); return; }
       if (char === 'j' || key.downArrow) {
         setPickerIndex((i) => Math.min(candidates.length - 1, i + 1));
@@ -178,9 +193,10 @@ function App({ config }: { config: Config }): React.ReactElement {
       }
       if (char === 'g') { setPickerIndex(0); return; }
       if (char === 'G') { setPickerIndex(candidates.length - 1); return; }
+      if (char === ' ') { toggleChecked(pickerIndex); return; }
       if (key.return) {
         if (lookupState.loading) return;
-        handlePickCandidate();
+        handlePickCandidates();
         return;
       }
       return;
@@ -225,7 +241,7 @@ function App({ config }: { config: Config }): React.ReactElement {
       if (char === 'j' || key.downArrow) selectNeighbor(1);
       if (char === 'k' || key.upArrow) selectNeighbor(-1);
       if (char === 'g') selectAtIndex(0);
-      if (char === 'G') selectAtIndex(entries.length - 1);
+      if (char === 'G') selectAtIndex(Number.MAX_SAFE_INTEGER);
       if (char === 'l') setForcedLanguage((cur) => nextLang(cur));
       if (key.return && state.selectedId) dispatch({ type: 'FOCUS', pane: 'detail' });
       if (char === 'f' && state.selectedId) {
@@ -259,16 +275,18 @@ function App({ config }: { config: Config }): React.ReactElement {
   });
 
   function selectNeighbor(delta: number): void {
-    if (entries.length === 0) return;
-    const idx = entries.findIndex((e) => e.id === state.selectedId);
-    const next = Math.max(0, Math.min(entries.length - 1, (idx === -1 ? 0 : idx + delta)));
-    dispatch({ type: 'SELECT_ENTRY', id: entries[next]!.id });
+    const order = groupedEntryOrder(entries);
+    if (order.length === 0) return;
+    const idx = order.findIndex((e) => e.id === state.selectedId);
+    const next = Math.max(0, Math.min(order.length - 1, (idx === -1 ? 0 : idx + delta)));
+    dispatch({ type: 'SELECT_ENTRY', id: order[next]!.id });
   }
 
   function selectAtIndex(index: number): void {
-    if (entries.length === 0) return;
-    const clamped = Math.max(0, Math.min(entries.length - 1, index));
-    dispatch({ type: 'SELECT_ENTRY', id: entries[clamped]!.id });
+    const order = groupedEntryOrder(entries);
+    if (order.length === 0) return;
+    const clamped = Math.max(0, Math.min(order.length - 1, index));
+    dispatch({ type: 'SELECT_ENTRY', id: order[clamped]!.id });
   }
 
   function handleSubmit(value: string): void {
@@ -278,6 +296,7 @@ function App({ config }: { config: Config }): React.ReactElement {
       expressionsState.run({ input: trimmed, targetLanguage }).then((r) => {
         if (r && r.candidates.length > 0) {
           setPickerIndex(0);
+          setCheckedIndices(new Set());
           dispatch({ type: 'FOCUS', pane: 'list' });
         }
       });
@@ -293,24 +312,41 @@ function App({ config }: { config: Config }): React.ReactElement {
     });
   }
 
-  function handlePickCandidate(): void {
-    if (!candidates) return;
-    const picked = candidates[pickerIndex];
-    if (!picked) return;
+  async function handlePickCandidates(): Promise<void> {
+    if (!candidates || !expressionsState.result) return;
+    const indices = checkedIndices.size > 0
+      ? Array.from(checkedIndices).sort((a, b) => a - b)
+      : [pickerIndex];
+    const picks = indices
+      .map((i) => candidates[i])
+      .filter((c): c is NonNullable<typeof c> => Boolean(c));
+    if (picks.length === 0) return;
+
+    const sourceQuery = expressionsState.result.query;
     const target = targetLanguage;
-    lookupState.run({
-      input: picked.expression,
-      inputType: picked.inputType,
-      language: target,
-    }).then((r) => {
-      if (r) {
-        refreshHistory();
-        dispatch({ type: 'SELECT_ENTRY', id: r.id });
-        dispatch({ type: 'FOCUS', pane: 'detail' });
-        setInputValue('');
-        exitTranslateMode();
-      }
-    });
+    setBatchProgress({ done: 0, total: picks.length });
+
+    const insertedIds: string[] = [];
+    for (let i = 0; i < picks.length; i += 1) {
+      const p = picks[i]!;
+      const r = await lookupState.run({
+        input: p.expression,
+        inputType: p.inputType,
+        language: target,
+        sourceKind: 'suggest',
+        sourceQuery,
+      });
+      if (r) insertedIds.push(r.id);
+      setBatchProgress({ done: i + 1, total: picks.length });
+    }
+
+    refreshHistory();
+    if (insertedIds.length > 0) {
+      dispatch({ type: 'SELECT_ENTRY', id: insertedIds[0]! });
+      dispatch({ type: 'FOCUS', pane: 'detail' });
+    }
+    setInputValue('');
+    exitTranslateMode();
   }
 
   if (state.helpOpen) {
@@ -359,6 +395,7 @@ function App({ config }: { config: Config }): React.ReactElement {
               targetLanguageLabel={targetLangLabel(expressionsState.result.targetLanguage)}
               candidates={candidates}
               selectedIndex={pickerIndex}
+              checkedIndices={checkedIndices}
             />
           ) : (
             <Detail
@@ -373,12 +410,16 @@ function App({ config }: { config: Config }): React.ReactElement {
       <Box flexShrink={0} paddingX={1}>
         {state.confirmDelete ? (
           <Text color="yellow">确认删除当前条目？(y 确认 / n 或 Esc 取消)</Text>
+        ) : batchProgress ? (
+          <Text color="yellow">查询候选中… {batchProgress.done}/{batchProgress.total}</Text>
         ) : lookupState.error ? (
           <Text color="red">错误：{lookupState.error}</Text>
         ) : expressionsState.error ? (
           <Text color="red">错误：{expressionsState.error}</Text>
         ) : pickerOpen ? (
-          <Text color="gray" dimColor>↑↓/jk 选择候选 · ⏎ 查这条并加入历史 · Esc 取消</Text>
+          <Text color="gray" dimColor>
+            ↑↓/jk 移动 · 空格 勾选 · ⏎ 查{checkedIndices.size > 0 ? `已勾选 ${checkedIndices.size} 项` : '当前项'} · Esc 取消
+          </Text>
         ) : (
           <Text color="gray" dimColor>{hintFor(state.focus, inputMode)}</Text>
         )}

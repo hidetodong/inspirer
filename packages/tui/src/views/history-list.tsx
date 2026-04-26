@@ -8,22 +8,63 @@ export interface HistoryListProps {
   maxRows?: number;
 }
 
-function pickWindow(entries: EntryRow[], selectedId: string | null, maxRows: number): {
-  items: EntryRow[];
+type Line =
+  | { kind: 'group-header'; label: string }
+  | { kind: 'sub-header'; label: string }
+  | { kind: 'entry'; e: EntryRow };
+
+function buildLines(entries: EntryRow[]): Line[] {
+  const lookup = entries.filter((e) => e.sourceKind === 'lookup');
+  const suggest = entries.filter((e) => e.sourceKind === 'suggest');
+  const lines: Line[] = [];
+
+  if (lookup.length > 0) {
+    lines.push({ kind: 'group-header', label: '查询' });
+    for (const e of lookup) lines.push({ kind: 'entry', e });
+  }
+
+  if (suggest.length > 0) {
+    lines.push({ kind: 'group-header', label: '地道表达' });
+    const byQuery = new Map<string, EntryRow[]>();
+    for (const e of suggest) {
+      const k = e.sourceQuery ?? '(无原文)';
+      const arr = byQuery.get(k) ?? [];
+      arr.push(e);
+      byQuery.set(k, arr);
+    }
+    for (const [q, es] of byQuery) {
+      lines.push({ kind: 'sub-header', label: q });
+      for (const e of es) lines.push({ kind: 'entry', e });
+    }
+  }
+
+  return lines;
+}
+
+/** Entries in the same order they appear in the rendered list — used for j/k navigation. */
+export function groupedEntryOrder(entries: EntryRow[]): EntryRow[] {
+  return buildLines(entries)
+    .filter((l): l is Extract<Line, { kind: 'entry' }> => l.kind === 'entry')
+    .map((l) => l.e);
+}
+
+function pickWindow(lines: Line[], selectedId: string | null, maxRows: number): {
+  items: Line[];
   hiddenAbove: number;
   hiddenBelow: number;
 } {
-  if (entries.length <= maxRows) {
-    return { items: entries, hiddenAbove: 0, hiddenBelow: 0 };
+  if (lines.length <= maxRows) {
+    return { items: lines, hiddenAbove: 0, hiddenBelow: 0 };
   }
-  const idx = Math.max(0, entries.findIndex((e) => e.id === selectedId));
+  let idx = lines.findIndex((l) => l.kind === 'entry' && l.e.id === selectedId);
+  if (idx === -1) idx = 0;
   let start = Math.max(0, idx - Math.floor(maxRows / 2));
-  start = Math.min(start, entries.length - maxRows);
+  start = Math.min(start, lines.length - maxRows);
   const end = start + maxRows;
   return {
-    items: entries.slice(start, end),
+    items: lines.slice(start, end),
     hiddenAbove: start,
-    hiddenBelow: entries.length - end,
+    hiddenBelow: lines.length - end,
   };
 }
 
@@ -36,31 +77,41 @@ export function HistoryList({ entries, selectedId, maxRows }: HistoryListProps):
     );
   }
 
-  const cap = maxRows && maxRows > 0 ? maxRows : entries.length;
-  // Reserve a row for each indicator if we'd show one.
-  const needsAbove = entries.length > cap;
-  const needsBelow = entries.length > cap;
+  const lines = buildLines(entries);
+  const cap = maxRows && maxRows > 0 ? maxRows : lines.length;
+  const needsAbove = lines.length > cap;
+  const needsBelow = lines.length > cap;
   const indicatorRows = (needsAbove ? 1 : 0) + (needsBelow ? 1 : 0);
-  const window = pickWindow(entries, selectedId, Math.max(1, cap - indicatorRows));
+  const window = pickWindow(lines, selectedId, Math.max(1, cap - indicatorRows));
 
   return (
     <Box flexDirection="column">
       {window.hiddenAbove > 0 && (
         <Text color="gray" dimColor>  ↑ 上面还有 {window.hiddenAbove} 条</Text>
       )}
-      <Box flexDirection="column" marginLeft={2}>
-        {window.items.map((e) => {
-          const selected = e.id === selectedId;
-          const marker = selected ? '▸' : ' ';
-          const star = e.isFavorite ? ' ★' : '';
-          const langTag = e.forcedLanguage ? ` [${e.forcedLanguage}]` : '';
+      {window.items.map((l, i) => {
+        if (l.kind === 'group-header') {
           return (
-            <Text key={e.id} bold={selected} color={selected ? 'cyan' : undefined}>
-              {marker} {e.input}{star}{langTag}
-            </Text>
+            <Text key={`g-${i}`} color="cyan" bold>{l.label}</Text>
           );
-        })}
-      </Box>
+        }
+        if (l.kind === 'sub-header') {
+          return (
+            <Text key={`s-${i}`} color="magenta" dimColor>  {l.label}</Text>
+          );
+        }
+        const e = l.e;
+        const selected = e.id === selectedId;
+        const marker = selected ? '▸' : ' ';
+        const star = e.isFavorite ? ' ★' : '';
+        const langTag = e.forcedLanguage ? ` [${e.forcedLanguage}]` : '';
+        const indent = e.sourceKind === 'suggest' ? '    ' : '  ';
+        return (
+          <Text key={e.id} bold={selected} color={selected ? 'cyan' : undefined}>
+            {indent}{marker} {e.input}{star}{langTag}
+          </Text>
+        );
+      })}
       {window.hiddenBelow > 0 && (
         <Text color="gray" dimColor>  ↓ 下面还有 {window.hiddenBelow} 条</Text>
       )}

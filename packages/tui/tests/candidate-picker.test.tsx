@@ -47,7 +47,7 @@ describe('CandidatePicker', () => {
       />
     );
     const out = lastFrame() ?? '';
-    expect(out).toContain('▸ Hang in there');
+    expect(out).toContain('▸ [ ] Hang in there');
   });
 
   it('renders the brief Chinese explanation', () => {
@@ -59,5 +59,32 @@ describe('CandidatePicker', () => {
     );
     const out = lastFrame() ?? '';
     expect(out).toContain('日常鼓励');
+  });
+
+  it('shows empty checkboxes when nothing checked', () => {
+    const { lastFrame } = render(
+      <CandidatePicker
+        query="加油" targetLanguage="en" targetLanguageLabel="英语"
+        candidates={sample} selectedIndex={0}
+        checkedIndices={new Set()}
+      />
+    );
+    const out = lastFrame() ?? '';
+    expect(out.match(/\[ \]/g)?.length).toBe(3);
+    expect(out).not.toContain('[✓]');
+  });
+
+  it('shows checked boxes and a count badge when items are checked', () => {
+    const { lastFrame } = render(
+      <CandidatePicker
+        query="加油" targetLanguage="en" targetLanguageLabel="英语"
+        candidates={sample} selectedIndex={1}
+        checkedIndices={new Set([0, 2])}
+      />
+    );
+    const out = lastFrame() ?? '';
+    expect(out.match(/\[✓\]/g)?.length).toBe(2);
+    expect(out).toContain('已选 2');
+    expect(out).toContain('查已勾选 2 项');
   });
 });
