@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Text } from 'ink';
 import type { LookupResult } from '@inspirer/core';
-import { FieldSection } from './field-section';
+import { FieldSection } from './field-section.js';
 
 export interface ResultCardProps {
   result: LookupResult;
