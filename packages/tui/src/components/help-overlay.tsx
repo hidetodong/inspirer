@@ -4,6 +4,7 @@ import { Box, Text } from 'ink';
 export function HelpOverlay(): React.ReactElement {
   const rows: Array<[string, string]> = [
     ['i', '聚焦输入框（查询模式）'],
+    ['/', '过滤历史：边输边过滤；Enter 应用并回列表；Esc 清空'],
     ['e', '聚焦输入框（地道表达模式：候选可单选或空格多选，结果按中文查询分组到「地道表达」）'],
     ['Space', '在候选列表中勾选当前项（可多选）'],
     ['z', '在 suggest 条目上：折叠 / 展开当前中文分组；在其它条目上：一键展开所有已折叠分组'],

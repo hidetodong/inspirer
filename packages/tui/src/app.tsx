@@ -15,6 +15,7 @@ import { Detail } from './views/detail.js';
 import { InputBar, type InputMode } from './views/input.js';
 import { HelpOverlay } from './components/help-overlay.js';
 import { CandidatePicker } from './components/candidate-picker.js';
+import { SearchOverlay } from './components/search-overlay.js';
 
 const MIN_ROWS = 12;
 const INPUT_BAR_ROWS = 3;
@@ -45,10 +46,13 @@ function hintFor(focus: Pane, mode: InputMode): string {
   if (mode === 'translate' && focus === 'input') {
     return 'Enter 生成候选 · Esc 取消 · l 切目标语言 · Tab 切焦点 · ? 帮助';
   }
+  if (mode === 'search' && focus === 'input') {
+    return '边输边过滤 · Enter 应用并回列表 · Esc 清空 · Tab 切焦点';
+  }
   switch (focus) {
     case 'input':  return 'Enter 查询 · Esc 返回列表 · Tab 切焦点 · ? 帮助';
-    case 'list':   return '↑↓/jk 导航 · ⏎ 看详情 · g/G 顶/底 · i 输入 · e 地道表达 · z 折叠分组/展开全部 · l 切语言 · f 收藏 · d 删除 · r 重查 · Tab 切焦点 · ? 帮助 · q 退出';
-    case 'detail': return '↑↓/jk 滚动 · g/G 顶/底 · Esc/Tab 返回列表 · i 输入 · e 地道表达 · ? 帮助 · q 退出';
+    case 'list':   return '↑↓/jk 导航 · ⏎ 看详情 · g/G 顶/底 · i 输入 · / 过滤 · e 地道表达 · z 折叠分组/展开全部 · l 切语言 · f 收藏 · d 删除 · r 重查 · Tab 切焦点 · ? 帮助 · q 退出';
+    case 'detail': return '↑↓/jk 滚动 · g/G 顶/底 · Esc/Tab 返回列表 · i 输入 · / 过滤 · e 地道表达 · ? 帮助 · q 退出';
   }
 }
 
@@ -110,7 +114,7 @@ function App({ config }: { config: Config }): React.ReactElement {
   const lookupState = useLookup();
   const expressionsState = useExpressions();
   const { exit } = useApp();
-  const { rows } = useTerminalSize();
+  const { rows, cols } = useTerminalSize();
 
   const candidates = expressionsState.result?.candidates ?? null;
   const pickerOpen = candidates !== null && candidates.length > 0;
@@ -134,6 +138,24 @@ function App({ config }: { config: Config }): React.ReactElement {
     setTranslateOriginalQuery('');
   }
 
+  function enterSearchMode(): void {
+    setInputMode('search');
+    setInputValue(state.search);
+    dispatch({ type: 'FOCUS', pane: 'input' });
+  }
+
+  function exitSearchMode(clear: boolean): void {
+    setInputMode('lookup');
+    setInputValue('');
+    if (clear) dispatch({ type: 'SET_SEARCH', query: '' });
+    dispatch({ type: 'FOCUS', pane: 'list' });
+  }
+
+  function handleInputChange(v: string): void {
+    setInputValue(v);
+    if (inputMode === 'search') dispatch({ type: 'SET_SEARCH', query: v });
+  }
+
   function toggleChecked(idx: number): void {
     setCheckedIndices((cur) => {
       const next = new Set(cur);
@@ -149,9 +171,13 @@ function App({ config }: { config: Config }): React.ReactElement {
   const detailMaxSections = estimateMaxSections(bodyRows - DETAIL_CHROME_ROWS);
 
   useEffect(() => {
-    if (!state.selectedId && entries.length > 0) {
-      const order = groupedEntryOrder(entries, collapsedQueries);
-      if (order.length > 0) dispatch({ type: 'SELECT_ENTRY', id: order[0]!.id });
+    const order = groupedEntryOrder(entries, collapsedQueries);
+    if (!state.selectedId && order.length > 0) {
+      dispatch({ type: 'SELECT_ENTRY', id: order[0]!.id });
+      return;
+    }
+    if (state.selectedId && !order.find((e) => e.id === state.selectedId)) {
+      dispatch({ type: 'SELECT_ENTRY', id: order[0]?.id ?? null });
     }
   }, [entries, state.selectedId, collapsedQueries]);
 
@@ -207,6 +233,7 @@ function App({ config }: { config: Config }): React.ReactElement {
 
     if (state.focus === 'input') {
       if (key.escape) {
+        if (inputMode === 'search') { exitSearchMode(true); return; }
         if (inputMode === 'translate') exitTranslateMode();
         dispatch({ type: 'FOCUS', pane: 'list' });
         return;
@@ -226,6 +253,7 @@ function App({ config }: { config: Config }): React.ReactElement {
       dispatch({ type: 'FOCUS', pane: 'input' });
     }
     if (char === 'e') { enterTranslateMode(); return; }
+    if (char === '/') { enterSearchMode(); return; }
     if (key.tab) {
       const order: Pane[] = ['list','detail','input'];
       const idx = order.indexOf(state.focus);
@@ -333,6 +361,11 @@ function App({ config }: { config: Config }): React.ReactElement {
   }
 
   function handleSubmit(value: string): void {
+    if (inputMode === 'search') {
+      // Keep filter, drop back to list. Empty Enter clears filter.
+      exitSearchMode(value.trim().length === 0);
+      return;
+    }
     const trimmed = value.trim();
     if (!trimmed) return;
     if (inputMode === 'translate') {
@@ -348,6 +381,7 @@ function App({ config }: { config: Config }): React.ReactElement {
     }
     lookupState.run({ input: trimmed, language: forcedLanguage }).then((r) => {
       if (r) {
+        if (state.search) dispatch({ type: 'SET_SEARCH', query: '' });
         refreshHistory();
         dispatch({ type: 'SELECT_ENTRY', id: r.id });
         dispatch({ type: 'FOCUS', pane: 'detail' });
@@ -390,6 +424,7 @@ function App({ config }: { config: Config }): React.ReactElement {
       setBatchProgress({ done: i + 1, total: picks.length });
     }
 
+    if (state.search) dispatch({ type: 'SET_SEARCH', query: '' });
     refreshHistory();
     if (insertedIds.length > 0) {
       dispatch({ type: 'SELECT_ENTRY', id: insertedIds[0]! });
@@ -427,6 +462,9 @@ function App({ config }: { config: Config }): React.ReactElement {
         >
           <Text color={listFocused ? 'cyan' : 'gray'} dimColor={!listFocused}>
             {listFocused ? '◉ ' : '  '}历史
+            {state.search && (
+              <Text color="yellow"> · 过滤: {state.search} ({entries.length})</Text>
+            )}
           </Text>
           <HistoryList
             entries={entries}
@@ -483,20 +521,35 @@ function App({ config }: { config: Config }): React.ReactElement {
       <Box
         flexShrink={0}
         borderStyle="round"
-        borderColor={inputMode === 'translate' ? 'magenta' : focusColor(inputFocused)}
+        borderColor={
+          inputMode === 'translate' ? 'magenta'
+          : inputMode === 'search' ? 'yellow'
+          : focusColor(inputFocused)
+        }
         paddingX={1}
       >
         <InputBar
-          value={inputValue}
-          onChange={setInputValue}
+          value={inputMode === 'search' && inputFocused ? '' : inputValue}
+          onChange={handleInputChange}
           onSubmit={handleSubmit}
-          focused={inputFocused}
+          focused={inputFocused && inputMode !== 'search'}
           loading={lookupState.loading || expressionsState.loading}
           mode={inputMode}
           forcedLanguageLabel={langLabel(forcedLanguage)}
           targetLanguageLabel={targetLangLabel(targetLanguage)}
         />
       </Box>
+
+      {inputMode === 'search' && inputFocused && (
+        <SearchOverlay
+          value={inputValue}
+          onChange={handleInputChange}
+          onSubmit={handleSubmit}
+          resultCount={entries.length}
+          rows={totalRows}
+          cols={cols}
+        />
+      )}
     </Box>
   );
 }

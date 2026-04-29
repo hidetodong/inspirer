@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import TextInput from 'ink-text-input';
 
-export type InputMode = 'lookup' | 'translate';
+export type InputMode = 'lookup' | 'translate' | 'search';
 
 export interface InputBarProps {
   value: string;
@@ -20,14 +20,25 @@ export function InputBar({
   mode, forcedLanguageLabel, targetLanguageLabel,
 }: InputBarProps): React.ReactElement {
   const isTranslate = mode === 'translate';
-  const icon = isTranslate ? '✎' : '🔍';
-  const iconColor = isTranslate ? 'magenta' : 'cyan';
+  const isSearch = mode === 'search';
+  const icon = isTranslate ? '✎' : isSearch ? '/' : '🔍';
+  const iconColor = isTranslate ? 'magenta' : isSearch ? 'yellow' : 'cyan';
   const placeholder = isTranslate
     ? `用中文描述要表达的意思，回车看 ${targetLanguageLabel} 候选`
-    : '输入要查询的词/短语/句子，回车查询';
-  const idleHint = isTranslate ? '按 e 输入要表达的内容' : '按 i 输入查询';
+    : isSearch
+      ? '实时过滤历史；Enter 应用 · Esc 清空'
+      : '输入要查询的词/短语/句子，回车查询';
+  const idleHint = isTranslate
+    ? '按 e 输入要表达的内容'
+    : isSearch
+      ? '按 / 过滤历史'
+      : '按 i 输入查询';
   const loadingHint = isTranslate ? '  · 生成候选…' : '  · 查询中…';
-  const langTagLabel = isTranslate ? `译→${targetLanguageLabel}` : `语:${forcedLanguageLabel}`;
+  const langTagLabel = isTranslate
+    ? `译→${targetLanguageLabel}`
+    : isSearch
+      ? '过滤历史'
+      : `语:${forcedLanguageLabel}`;
 
   return (
     <Box>
