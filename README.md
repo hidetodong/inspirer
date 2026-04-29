@@ -161,7 +161,7 @@ pnpm -r test          # 65+ unit + integration tests
 pnpm --filter @hidetoxic/inspirer dev "hello"   # iterate without rebuilding
 ```
 
-The full design doc lives at [`docs/superpowers/specs/2026-04-26-inspirer-design.md`](./docs/superpowers/specs/2026-04-26-inspirer-design.md).
+The full design doc lives at [`docs/superpowers/specs/2026-04-26-inspirer-design.md`](./docs/superpowers/specs/2026-04-26-inspirer-design.md). Release process is documented in [`RELEASING.md`](./RELEASING.md).
 
 ## License
 

@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without leading v (e.g. 0.1.0). Tag will be created at HEAD if missing.'
+        required: true
+        type: string
+
+permissions:
+  contents: write       # gh release create
+  id-token: write       # npm provenance (OIDC)
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - name: Resolve target version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          else
+            VERSION="${{ inputs.version }}"
+          fi
+          if [ -z "$VERSION" ]; then echo "Empty version"; exit 1; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Releasing v$VERSION"
+
+      - name: Verify package versions match the tag
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          CORE=$(node -p "require('./packages/core/package.json').version")
+          TUI=$(node -p "require('./packages/tui/package.json').version")
+          fail=0
+          if [ "$CORE" != "$V" ]; then echo "::error::core/package.json is $CORE, expected $V"; fail=1; fi
+          if [ "$TUI"  != "$V" ]; then echo "::error::tui/package.json is $TUI, expected $V";   fail=1; fi
+          [ "$fail" = "0" ]
+
+      - name: Verify NPM_TOKEN is configured
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NPM_TOKEN" ]; then
+            echo "::error::NPM_TOKEN secret is missing. See RELEASING.md."
+            exit 1
+          fi
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r typecheck
+      - run: pnpm -r build
+      - run: pnpm -r test
+
+      - name: Publish to npm (topological order, with provenance)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: pnpm -r publish --access public --no-git-checks --provenance
+
+      - name: Extract release notes from CHANGELOG
+        run: |
+          awk -v v="${{ steps.ver.outputs.version }}" '
+            /^## \[/ { in_section=0 }
+            $0 ~ "^## \\[" v "\\]" { in_section=1; next }
+            in_section && /^## \[/ { exit }
+            in_section { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "See [CHANGELOG.md](./CHANGELOG.md)." > release-notes.md
+          fi
+          echo "--- release notes ---"
+          cat release-notes.md
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          # gh release create will create the tag at HEAD if it doesn't exist
+          # (covers the workflow_dispatch path).
+          gh release create "v$V" \
+            --title "v$V" \
+            --notes-file release-notes.md
