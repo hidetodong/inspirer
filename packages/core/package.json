@@ -4,14 +4,14 @@
   "description": "Core query / provider / SQLite-history / config logic for Inspirer. Frontend-agnostic; the TUI consumes this package.",
   "license": "MIT",
   "author": "hidetoxic <hidetoxic@gmail.com>",
-  "homepage": "https://github.com/xingzidong/inspirer/tree/main/packages/core",
+  "homepage": "https://github.com/hidetodong/inspirer/tree/main/packages/core",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/xingzidong/inspirer.git",
+    "url": "git+https://github.com/hidetodong/inspirer.git",
     "directory": "packages/core"
   },
   "bugs": {
-    "url": "https://github.com/xingzidong/inspirer/issues"
+    "url": "https://github.com/hidetodong/inspirer/issues"
   },
   "keywords": [
     "dictionary",

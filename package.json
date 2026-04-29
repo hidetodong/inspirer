@@ -5,13 +5,13 @@
   "description": "Monorepo for Inspirer — a TUI dictionary tool that turns any word/phrase/sentence into structured Chinese explanations via an LLM.",
   "license": "MIT",
   "author": "hidetoxic <hidetoxic@gmail.com>",
-  "homepage": "https://github.com/xingzidong/inspirer",
+  "homepage": "https://github.com/hidetodong/inspirer",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/xingzidong/inspirer.git"
+    "url": "git+https://github.com/hidetodong/inspirer.git"
   },
   "bugs": {
-    "url": "https://github.com/xingzidong/inspirer/issues"
+    "url": "https://github.com/hidetodong/inspirer/issues"
   },
   "type": "module",
   "engines": { "node": ">=20" },

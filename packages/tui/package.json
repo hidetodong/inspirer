@@ -4,14 +4,14 @@
   "description": "Inspirer — a TUI dictionary tool. Look up any word/phrase/sentence (any language → Chinese explanation), find idiomatic ways to express something in a target language, and keep everything in a searchable local history. Powered by an LLM.",
   "license": "MIT",
   "author": "hidetoxic <hidetoxic@gmail.com>",
-  "homepage": "https://github.com/xingzidong/inspirer",
+  "homepage": "https://github.com/hidetodong/inspirer",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/xingzidong/inspirer.git",
+    "url": "git+https://github.com/hidetodong/inspirer.git",
     "directory": "packages/tui"
   },
   "bugs": {
-    "url": "https://github.com/xingzidong/inspirer/issues"
+    "url": "https://github.com/hidetodong/inspirer/issues"
   },
   "keywords": [
     "tui",
